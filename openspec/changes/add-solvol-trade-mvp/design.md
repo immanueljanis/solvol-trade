@@ -71,7 +71,7 @@ The program refuses parameters where the 5-slot move plus the liquidation fee is
 
 | Parameter | Value | Reason |
 | --- | --- | --- |
-| maxMoveBps | 500 | A 40% spike reaches the mark in 8 slots (about 3 s). |
+| maxMoveBps | 500 | A 40% spike reaches the mark in about 16 slots (about 7 s). The program halves the step when two updates land in consecutive slots. |
 | k5 (5-slot move) | 2800 bps | 5 × 500 + ceil(500² × 12 / 10000) |
 | liquidation fee at k5 | 65 bps | 50 + ceil(50 × 2800 / 10000) |
 | mmBps | 3000 | must be ≥ 2800 + 65 |

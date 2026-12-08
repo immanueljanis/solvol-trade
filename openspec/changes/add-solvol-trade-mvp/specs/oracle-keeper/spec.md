@@ -22,7 +22,7 @@ The keeper SHALL push the live index to the market as the oracle price. When the
 
 #### Scenario: Volatility spike
 - **WHEN** the live index is 40% above the mark and maxMoveBps is 500
-- **THEN** the keeper sends clamped updates in consecutive slots, and the mark equals the index after at most 8 updates
+- **THEN** the keeper sends clamped updates, and the mark equals the index within 10 seconds
 
 ### Requirement: Fresh oracle
 The keeper SHALL update the oracle at least every 30 seconds, also when the index does not change, so that the market never reaches its staleness limit while the keeper runs.
