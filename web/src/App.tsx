@@ -174,8 +174,10 @@ export function App() {
     }
   };
 
-  const closePosition = (p: Position, qty: number) =>
-    run("close", "/api/tx/trade", { m: p.market, side: p.side, close: true, qty }, `Closed ${fmt2(qty)} units.`);
+  const closePosition = (p: Position, part: "half" | "all") => {
+    const qty = part === "all" ? Math.abs(p.qty) : Number((Math.abs(p.qty) / 2).toFixed(4));
+    return run(`close:${p.market}:${part}`, "/api/tx/trade", { m: p.market, side: p.side, close: true, qty }, `Closed ${fmt2(qty)} units.`);
+  };
 
   const now = market?.priceTime ?? Date.now() / 1000;
   const live = market?.index ?? 0;

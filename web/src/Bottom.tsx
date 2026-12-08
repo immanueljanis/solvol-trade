@@ -14,7 +14,7 @@ type Props = {
   closes: Close[];
   now: number;
   busy: string | null;
-  onClose: (p: Position, qty: number) => void;
+  onClose: (p: Position, part: "half" | "all") => void;
   onUseHedge: (notional: number) => void;
 };
 
@@ -124,8 +124,8 @@ export function Bottom({ connected, owner, fills, account, market, closes, now, 
                     <td className={`r ${p.unrealized >= 0 ? "up" : "down"}`}>{fmtSigned(p.unrealized)} {p.unrealized >= 0 ? "gain" : "loss"}</td>
                     <td>
                       <div className="acts">
-                        <button className="btn ghost" disabled={busy !== null} onClick={() => onClose(p, Number((Math.abs(p.qty) / 2).toFixed(4)))}>Close half</button>
-                        <button className="btn ghost" disabled={busy !== null} aria-busy={busy === "close"} onClick={() => onClose(p, Math.abs(p.qty))}>{busy === "close" ? "Signing…" : "Close all"}</button>
+                        <button className="btn ghost" disabled={busy !== null} aria-busy={busy === `close:${p.market}:half`} onClick={() => onClose(p, "half")}>{busy === `close:${p.market}:half` ? "Signing…" : "Close half"}</button>
+                        <button className="btn ghost" disabled={busy !== null} aria-busy={busy === `close:${p.market}:all`} onClick={() => onClose(p, "all")}>{busy === `close:${p.market}:all` ? "Signing…" : "Close all"}</button>
                       </div>
                     </td>
                   </tr>
