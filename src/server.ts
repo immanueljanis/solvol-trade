@@ -149,7 +149,7 @@ async function marketView(q: URLSearchParams) {
   const cap = on.funding?.maxFund8hBps ?? 0;
   const absNet = makerNet < 0n ? -makerNet : makerNet;
   const use = Number(absNet > MAKER_LIMIT ? MAKER_LIMIT : absNet) / Number(MAKER_LIMIT);
-  const since = Date.now() / 1000 - (q.get("range") === "7d" ? 7 * 86400 : 86400);
+  const since = (s.priceTime ?? Date.now() / 1000) - (q.get("range") === "7d" ? 7 * 86400 : 86400);
   const step = q.get("range") === "7d" ? 10 : 1;
   return {
     name: mk.name, index: s.live, settled: s.settled, mark: Number(on.markPrice) / 1e6, price: s.price, priceTime: s.priceTime,
