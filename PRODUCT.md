@@ -19,13 +19,13 @@ SolVol Trade is a perpetual future on the realized volatility of SOL (the SOL-VO
 
 ## Brand Personality
 
-Precise, dense, professional. The app at /app is a perp trading terminal at the quality level of the best on-chain exchanges, with its own identity: a violet-black base, rounded panels, violet controls and an amber index line. It has a market header, a central interactive chart, the order form on the right, and tabs below for positions, hourly moves, oracle pushes, the LP hedge and the method. The landing page at / is the brand surface: light beams in the hero, a very wide headline, and the live chart as its main figure. It speaks in plain words ("bet on shaking", "bet on calm", "how much SOL moves") next to the standard trading labels, and shows the formula when asked. It is confident without hype.
+Precise, dense, editorial. Both surfaces use the style of the owner's Rollover project: a light #f5f5f5 base, black ink, one electric blue (#0700ff), dashed blue frames with small plus marks at the corners, Instrument Serif headings, Geist Mono text, and square black buttons that turn blue on hover. The app at /app is a perp trading terminal: a market header, a central interactive chart, the order form on the right, and tabs below for positions, hourly moves, oracle pushes, the LP hedge and the method. The landing page at / is the brand surface: a blue halftone classical figure in the hero, a large serif headline, and the live chart as its main figure. It speaks in plain words ("bet on shaking", "bet on calm", "how much SOL moves") next to the standard trading labels, and shows the formula when asked. It is confident without hype.
 
 ## Anti-references
 
 - Copies of another exchange's brand: its logo, name, exact colors or layout details beyond the standard terminal structure. The user rejected an early version as too close to the Hyperliquid trade screen (slate and mint, an order-book-like tape column).
 - Marketing-page layouts for the trade screen: hero sections, big centered numbers, cards with icons.
-- Glassmorphism and gradient text. Glow and light beams only in the landing hero and one soft light at the top of the app.
+- Glassmorphism, gradient text, glow and light beams. The user rejected a violet-black version with light beams and asked for the Rollover style.
 - Trader jargon without explanation (vega, implied vol, basis, skew).
 - 3D coins, mascots, renders that explain nothing.
 
