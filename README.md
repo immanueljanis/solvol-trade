@@ -15,7 +15,7 @@ Live app: https://solvol-trade.vercel.app (landing) and https://solvol-trade.ver
 2. Click the faucet to get 1,000 test USDC. You do not need devnet SOL: the desk pays every fee.
 3. Deposit with one signature.
 4. Open long or short VOL with one more signature. Close it any time.
-5. Your position shows on the chart: an entry line, a liquidation line, a bubble on each of your trades and a live PnL tag. Move the payoff slider in the order form to see the PnL of an order at another index level.
+5. Your position shows on the chart: an entry line (when the desk knows the entry), a liquidation line, a bubble on each of your trades and a live PnL tag. Move the payoff slider in the order form to see the PnL of an order at another index level.
 6. Click the market name (SOL-VOL) to open the market list and switch to JUP-VOL or JTO-VOL. The **Trades** tab lists every desk trade on the market, and **Leaderboard** shows the top 50 wallets by PnL.
 
 ## The index
@@ -101,7 +101,7 @@ API=https://solvol-trade.vercel.app pnpm exec tsx scripts/e2e.ts   # the same fl
 - The leaderboard and the trades feed know only the wallets and trades that went through this desk. The leaderboard counts PnL on every market, and it is play money: two wallets can trade against each other through the maker.
 - The desk refuses trades when the market's price feed has not answered for 120 seconds, although the keeper keeps the oracle re-stamped.
 - The liquidation line on the chart is an estimate for one position: it uses the equity of the whole account.
-- A position's entry is the average of its fills in `fills.jsonl`. A fill's price is the mark read right after the trade confirmed, so it can be one keeper step off the price the engine used. When the fills do not add up to the size on chain (a fill the desk did not record, an ADL), the terminal shows no entry and the PnL the engine has not settled yet, until the position is flat again.
+- A position's entry is the average of its fills in `fills.jsonl`. A fill's price is the mark read right after the trade confirmed, so it can be one keeper step off the price the engine used. When the fills do not add up to the size on chain (a fill the desk did not record, an ADL), the terminal shows no entry, and the PnL is only the part the engine has not settled into collateral yet. Each new fill records the size on chain before it, so the next trade corrects the size, and the entry is known again when the position is flat or flips. For 10 seconds after a trade the chain read may lag it, so the fills without the newest one also count as a match; in that window a lost fill can show the older entry.
 - The public devnet RPC answers 429 under load. The server retries 3 times, then answers 503 with "The devnet RPC is busy. Try again in a few seconds."
 
 ## License

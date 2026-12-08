@@ -47,7 +47,7 @@ The app SHALL let a user open long or short VOL by size in USDC, show the margin
 - **THEN** the realized PnL moves into the collateral and the app shows it
 
 ### Requirement: Position view
-The app SHALL show for each position: side, size, entry index, mark, unrealized PnL, funding paid or received, and margin health.
+The app SHALL show for each position: side, size, entry index (when the desk's fills match the size on chain), mark, unrealized PnL, funding paid or received, and margin health.
 
 #### Scenario: Volatility goes up
 - **WHEN** the mark goes up by 5 vol points on a 10-unit long

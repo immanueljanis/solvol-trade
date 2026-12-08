@@ -47,9 +47,10 @@ type Api = { chart: IChartApi; area: ISeriesApi<"Area">; bars: ISeriesApi<"Histo
  * pinch to zoom, a sideways swipe to pan (unless `wheel` is false), and hover to read one hour in the legend. A
  * plain vertical scroll over the chart scrolls the page: the chart fills most of a laptop screen, and the positions
  * are below it. The wheel zooms only while Ctrl or ⌘ is down, because the chart zooms on the small vertical part of a
- * sideways trackpad swipe. Trades show as bubbles on their hour: the viewer's own trades large with a label, other traders'
- * small. A label on the live point would run under the price scale, so a trade there has none; the PnL tag carries
- * it. An open position adds its entry and liquidation lines and a PnL tag at the live point.
+ * sideways trackpad swipe. Trades show as bubbles on their hour: the viewer's own trades large with a label, other
+ * traders' small. A label on the live point would run under the price scale, so a trade there has none; the PnL tag
+ * carries it. An open position adds its liquidation line, its entry line when the entry is known, and a PnL tag at
+ * the live point.
  */
 export function IndexChart({ closes, live, price, now, range, wheel = true, label, ticker = "SOL-VOL", asset = "SOL", position = null, fills = [], owner = null }: Props) {
   const box = useRef<HTMLDivElement>(null);
