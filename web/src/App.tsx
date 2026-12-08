@@ -11,6 +11,7 @@ import { IndexChart, type ChartPosition, type Range } from "./IndexChart";
 import { Logo } from "./Logo";
 import { MarketPicker, useDismiss } from "./MarketPicker";
 import { isMk, MARKETS, type Mk } from "./markets";
+import { SIGN_TIMEOUT, signWithin } from "./sign";
 import { liquidationIndex, TradePanel } from "./TradePanel";
 
 type Toast = { text: string; sig?: string };
@@ -29,6 +30,7 @@ function explain(e: unknown): string {
     return e.message;
   }
   const msg = (e as Error)?.message ?? String(e);
+  if (msg === SIGN_TIMEOUT) return "The wallet did not sign within 50 seconds, so the transaction expired. Close the wallet window and try again.";
   if (/reject|cancel|denied/i.test(msg)) return "You cancelled the signature.";
   return msg.slice(0, 160);
 }
@@ -147,7 +149,7 @@ export function App() {
       setBusy(label);
       try {
         const { tx } = await api<{ tx: string }>(path, { owner, ...body });
-        const signed = await signTransaction(Transaction.from(fromB64(tx)));
+        const signed = await signWithin(signTransaction(Transaction.from(fromB64(tx))));
         const { signature } = await api<{ signature: string }>("/api/send", { tx: toB64(signed.serialize()) });
         setToast({ text: done, sig: signature });
         await Promise.all([loadAccount(), loadMarket(), loadFills()]);
