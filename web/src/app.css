@@ -111,3 +111,9 @@
 .toast { position: fixed; right: 20px; bottom: 48px; z-index: var(--z-toast); max-width: min(440px, calc(100vw - 40px)); padding: 12px 16px; background: var(--ink); color: #fff; font-size: 12px; box-shadow: 0 10px 38px -1.5px rgb(0 0 0 / 0.21); animation: rise 260ms var(--ease); }
 .toast a { color: #9d9aff; }
 @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.table tr.mine td { background: var(--accent-soft); font-weight: 500; }
+.payoff { display: grid; gap: 6px; padding-top: 10px; border-top: 1px dashed var(--line-soft); }
+.payoff label { display: flex; align-items: baseline; gap: 6px; font-size: 12px; }
+.payoff label b { font-size: 14px; }
+.payoff input { width: 100%; accent-color: var(--accent); }
+.payoff p { margin: 0; font-size: 12px; font-weight: 500; }
