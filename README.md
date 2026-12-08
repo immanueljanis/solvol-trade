@@ -49,7 +49,7 @@ wallet ──► web app (web/) ──► desk API (src/server.ts) ──► bui
 - **Prices:** live prices come only from the Pyth push accounts on Solana mainnet. These three feeds had an age under one minute when we measured them; BTC, ETH, WIF and BONK were hours or days old, so they are not markets here. Binance hourly klines give only the 30-day history at start, because the Pyth history APIs need a key.
 - **Counterparty:** the desk maker takes the other side of each trade, up to a net 1,000 units on each market (`src/limits.ts`). Trades use the engine's bilateral trade with the maker as the other portfolio.
 - **Keeper:** one keeper per market reads the price every 2 seconds. It pushes the index as the oracle price, with the funding from the maker inventory, when the index moves 0.05 points or more, and re-stamps it when it is 75 slots old.
-- **Trades and leaderboard:** the desk records each trade it relays in `fills.jsonl` (`GET /api/fills?m=live`). `GET /api/leaderboard` reads every known portfolio and returns the top 50 by equity plus withdrawals minus deposits. A fill records the mark read right after the trade confirmed.
+- **Trades and leaderboard:** the desk records each trade it relays in `fills.jsonl` (`GET /api/fills?m=live`). `GET /api/leaderboard` reads every known portfolio and returns the top 50 by equity plus withdrawals minus deposits. A wallet shows when it has an open position or a PnL of at least 1 USDC either way. A fill records the mark read right after the trade confirmed.
 - **Web:** React and Vite. The chart uses TradingView Lightweight Charts.
 
 ## Run it locally

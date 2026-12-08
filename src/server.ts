@@ -241,7 +241,14 @@ async function accountView(q: URLSearchParams) {
 }
 
 let board: { at: number; rows: { owner: string; pnl: number; roi: number; equity: number; positions: { market: string; side: string; qty: number }[] }[] } | undefined;
-/** Every wallet with a deposit, ranked by PnL (equity plus withdrawals minus deposits), read at most once per 15 s. */
+/** A wallet with no open position shows on the leaderboard only when its PnL is at least this many USDC either way. */
+const BOARD_MIN_PNL = 1;
+
+/**
+ * Every wallet with a deposit that trades now (an open position) or did (|PnL| of at least BOARD_MIN_PNL), ranked by
+ * PnL (equity plus withdrawals minus deposits), read at most once per 15 s. Wallets that only deposited, or made one
+ * small round trip and left, stay off it.
+ */
 async function leaderboard() {
   if (board && Date.now() - board.at < 15_000) return board.rows;
   const entries = Object.entries(accounts).filter(([, a]) => BigInt(a.deposited) > 0n);
@@ -258,8 +265,9 @@ async function leaderboard() {
       rows.push({ owner, pnl, roi: pnl / deposited, equity: Number(v.equity) / 1e6, positions: v.positions.map((x) => ({ market: x.market, side: x.side, qty: x.qty })) });
     });
   }
-  rows.sort((x, y) => y.pnl - x.pnl);
-  board = { at: Date.now(), rows: rows.slice(0, 50) };
+  const active = rows.filter((r) => r.positions.length > 0 || Math.abs(r.pnl) >= BOARD_MIN_PNL);
+  active.sort((x, y) => y.pnl - x.pnl);
+  board = { at: Date.now(), rows: active.slice(0, 50) };
   return board.rows;
 }
 
