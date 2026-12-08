@@ -7,10 +7,12 @@
     "node": ">=22"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p web",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "check": "pnpm typecheck && pnpm test",
-    "start": "tsx src/server.ts"
+    "start": "tsx src/server.ts",
+    "dev:web": "vite",
+    "build": "vite build"
   },
   "dependencies": {
     "@solana/spl-token": "0.3.11",
