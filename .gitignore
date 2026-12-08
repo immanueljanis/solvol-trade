@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.next/
+.vite/
+coverage/
+*.tsbuildinfo
+
+.env
+.env.*
+!.env.example
+
+keys/
+*.keypair.json
+id.json
+
+.DS_Store
+Thumbs.db
