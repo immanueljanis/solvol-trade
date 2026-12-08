@@ -191,10 +191,14 @@ export function App() {
           <Logo />
           SolVol
         </a>
-        <span className="nav-note">Trade how much SOL moves</span>
+        <nav className="nav-links" aria-label="Pages">
+          <a href="/app" aria-current="page">Trade</a>
+          <a href="/#how">How it works</a>
+          <a href="/#index">The index</a>
+        </nav>
         <div className="spacer" />
         {offline && <span className="chip warn">Server offline</span>}
-        <span className="chip">Solana devnet</span>
+        <span className="chip"><i className="dot" />Solana devnet</span>
         <WalletButton open={walletMenu} setOpen={setWalletMenu} />
       </header>
 

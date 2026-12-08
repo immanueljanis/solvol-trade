@@ -17,8 +17,8 @@ import { fmt2, fmtVol } from "./format";
 export type Range = "24h" | "7d" | "30d";
 
 /** Canvas colors. The chart draws on a canvas and cannot read the CSS tokens, so these repeat them as hex. */
-const C = { muted: "#aaa8c0", grid: "#1a1829", line: "#302d41", accent: "#ffa94f", bar: "#6f5aa6", label: "#302d41" };
-const FONT = '"Mona Sans", system-ui, sans-serif';
+const C = { muted: "rgba(0, 0, 0, 0.62)", grid: "rgba(7, 0, 255, 0.07)", line: "rgba(7, 0, 255, 0.4)", accent: "#0700ff", bar: "rgba(7, 0, 255, 0.28)", label: "#000000", cross: "rgba(7, 0, 255, 0.55)" };
+const FONT = '"Geist Mono", ui-monospace, monospace';
 /** The chart shows UTC. Moving every time by the local offset makes its axis and crosshair show local wall time. */
 const ZONE = -new Date().getTimezoneOffset() * 60;
 const BARS: Record<Range, number> = { "24h": 25, "7d": 169, "30d": 721 };
@@ -48,15 +48,15 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
         textColor: C.muted,
         fontFamily: FONT,
         fontSize: 11,
-        panes: { separatorColor: C.line, separatorHoverColor: "rgba(184, 132, 255, 0.12)", enableResize: false },
+        panes: { separatorColor: C.line, separatorHoverColor: "rgba(7, 0, 255, 0.08)", enableResize: false },
       },
       grid: { vertLines: { color: C.grid }, horzLines: { color: C.grid } },
       rightPriceScale: { borderVisible: false },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 2, minBarSpacing: 1.5 },
       crosshair: {
         mode: CrosshairMode.Normal,
-        vertLine: { color: C.muted, style: LineStyle.Dashed, labelBackgroundColor: C.label },
-        horzLine: { color: C.muted, style: LineStyle.Dashed, labelBackgroundColor: C.label },
+        vertLine: { color: C.cross, style: LineStyle.Dashed, labelBackgroundColor: C.label },
+        horzLine: { color: C.cross, style: LineStyle.Dashed, labelBackgroundColor: C.label },
       },
       handleScroll: { mouseWheel: wheel, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
       handleScale: { mouseWheel: wheel, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
@@ -64,13 +64,13 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
     const area = chart.addSeries(AreaSeries, {
       lineColor: C.accent,
       lineWidth: 2,
-      topColor: "rgba(255, 169, 79, 0.30)",
-      bottomColor: "rgba(255, 169, 79, 0.0)",
+      topColor: "rgba(7, 0, 255, 0.20)",
+      bottomColor: "rgba(7, 0, 255, 0.0)",
       priceFormat: { type: "price", precision: 1, minMove: 0.1 },
       priceLineColor: C.accent,
       priceLineStyle: LineStyle.Dashed,
       crosshairMarkerRadius: 4,
-      crosshairMarkerBorderColor: "#090713",
+      crosshairMarkerBorderColor: "#f5f5f5",
       crosshairMarkerBackgroundColor: C.accent,
     });
     const bars = chart.addSeries(
