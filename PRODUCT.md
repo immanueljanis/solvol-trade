@@ -19,18 +19,19 @@ SolVol Trade is a perpetual future on the realized volatility of SOL (the SOL-VO
 
 ## Brand Personality
 
-Precise, calm, physical. The app is an instrument that measures the shaking of SOL, like a seismograph. It speaks in plain words ("shaking", "calm", "how much SOL moves") and shows the formula when asked. It is confident without hype.
+Precise, dense, professional. The app is a perp trading terminal at the quality level of the best on-chain exchanges (reference: the Hyperliquid trade screen): a market stats bar, a central chart, a tape column, the order form on the right and position tabs below. It speaks in plain words ("bet on shaking", "bet on calm", "how much SOL moves") next to the standard trading labels, and shows the formula when asked. It is confident without hype.
 
 ## Anti-references
 
-- Generic crypto trading dashboards: neon green and red, many small cards, tickers everywhere, order-book walls.
+- Copies of another exchange's brand: its logo, name, exact colors or layout details beyond the standard terminal structure.
+- Marketing-page layouts for the trade screen: hero sections, big centered numbers, cards with icons.
 - Glassmorphism, gradient text, decorative glow.
 - Trader jargon without explanation (vega, implied vol, basis, skew).
 - 3D coins, mascots, renders that explain nothing.
 
 ## Design Principles
 
-1. One live figure per screen: the index trace is the product. Everything else supports it.
+1. The index chart is the center of the screen. Everything else supports it.
 2. Show the mechanism, not decoration: every visual element is real data (the trace, the hourly tremor, the funding).
 3. Plain words first, formula one click away.
 4. Earned familiarity for controls: standard inputs, buttons and states that a trader trusts.
