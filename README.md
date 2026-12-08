@@ -15,7 +15,7 @@ Live app: https://solvol-trade.vercel.app (landing) and https://solvol-trade.ver
 3. Deposit with one signature.
 4. Open long or short VOL with one more signature. Close it any time.
 5. Your position shows on the chart: an entry line, a liquidation line, a bubble on each of your trades and a live PnL tag. Move the payoff slider in the order form to see the PnL of an order at another index level.
-6. Select **JUP** or **JTO** to trade the volatility of those tokens. The **Trades** tab lists every desk trade on the market, and **Leaderboard** ranks all wallets by PnL.
+6. Select **JUP** or **JTO** to trade the volatility of those tokens. The **Trades** tab lists every desk trade on the market, and **Leaderboard** shows the top 50 wallets by PnL.
 7. Select **Replay** to trade the SOL crash of 4 December 2026 again (SOL fell 19.7% in 24 hours from 02:00 UTC). The replay market plays one past hour every 10 seconds on the same engine.
 
 ## The index
@@ -49,7 +49,7 @@ wallet ──► web app (web/) ──► desk API (src/server.ts) ──► bui
 - **Prices:** live prices come only from the Pyth push accounts on Solana mainnet. These three feeds had an age under one minute when we measured them; BTC, ETH, WIF and BONK were hours or days old, so they are not markets here. Binance hourly klines give only the 30-day history at start and the replay window, because the Pyth history APIs need a key.
 - **Counterparty:** the desk maker takes the other side of each trade, up to a net 1,000 units on each market (`src/limits.ts`). Trades use the engine's bilateral trade with the maker as the other portfolio.
 - **Keeper:** one keeper per market reads the price every 2 seconds. It pushes the index as the oracle price, with the funding from the maker inventory, when the index moves 0.05 points or more, and re-stamps it when it is 75 slots old.
-- **Trades and leaderboard:** the desk records each trade it relays in `fills.jsonl` (`GET /api/fills?m=live`). `GET /api/leaderboard` reads every known portfolio and ranks it by equity plus withdrawals minus deposits.
+- **Trades and leaderboard:** the desk records each trade it relays in `fills.jsonl` (`GET /api/fills?m=live`). `GET /api/leaderboard` reads every known portfolio and returns the top 50 by equity plus withdrawals minus deposits. A fill records the mark read right after the trade confirmed.
 - **Web:** React and Vite. The chart uses TradingView Lightweight Charts.
 
 ## Run it locally
@@ -68,7 +68,7 @@ pnpm start                               # desk API, keepers and the web app on 
 pnpm dev:web                             # web app with hot reload on http://localhost:5173 (sends /api to 8787)
 ```
 
-Fund the maker address with devnet SOL before `keys.ts`. The setup scripts write every address to `deployments/devnet.json`.
+Fund the maker address with devnet SOL before `keys.ts`. The setup scripts write every address to `deployments/devnet.json`. `pnpm exec tsx scripts/fund-maker.ts 900000` adds test USDC to the maker portfolio; the hosted maker holds about 1,000,000.
 
 Environment variables (all optional on a local run):
 
@@ -90,7 +90,8 @@ API=https://solvol-trade.vercel.app pnpm exec tsx scripts/e2e.ts   # the same fl
 
 ## Deploy
 
-- **API:** Railway, from the `Dockerfile`. Set `DESK_KEYS`, `DATA_DIR=/data`, `PORT=8080` and a dedicated `SOLANA_RPC_URL`, and mount a volume at `/data`.
+- **API:** Railway, from the `Dockerfile`. Set `DESK_KEYS`, `DATA_DIR=/data`, `PORT=8080` and a dedicated `SOLANA_RPC_URL`, and mount a volume at `/data`. A dedicated `MAINNET_RPC_URL` is better too: three keepers read Pyth every 2 seconds.
+- **Startup:** a market whose oracle key is missing from `DESK_KEYS`, or is not its oracle authority in the manifest, is logged and left out. The other markets still run.
 - **Web:** Vercel, from `vercel.json`. Vercel serves `web/dist` and sends `/api/*` to the Railway service, so the browser calls one origin.
 
 ## Limits
@@ -99,7 +100,8 @@ API=https://solvol-trade.vercel.app pnpm exec tsx scripts/e2e.ts   # the same fl
 - The keeper is a trusted oracle: the server computes the index and pushes it with the keeper key.
 - `data/accounts.json` is the only map from a wallet to its portfolio account. Keep the volume when you redeploy.
 - The faucet gives 1,000 test USDC per wallet every 10 minutes. The desk builds at most 30 transactions per wallet per hour.
-- The leaderboard and the trades feed know only the wallets and trades that went through this desk.
+- The leaderboard and the trades feed know only the wallets and trades that went through this desk. The leaderboard counts PnL on every market, Replay included, and it is play money: two wallets can trade against each other through the maker.
+- The desk refuses trades when the market's price feed has not answered for 120 seconds, although the keeper keeps the oracle re-stamped.
 - The liquidation line on the chart is an estimate for one position: it uses the equity of the whole account.
 - The public devnet RPC answers 429 under load. The server retries 3 times, then answers 503 with "The devnet RPC is busy. Try again in a few seconds."
 
