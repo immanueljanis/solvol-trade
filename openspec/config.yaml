@@ -1,32 +1,20 @@
 schema: spec-driven
 
-# Project context (optional)
-# Add only constraints that should guide OpenSpec artifacts and workflows.
-# Include constraints an agent cannot infer by reading the code.
-# Keep general project documentation and discoverable codebase facts out.
-# Example:
-#   context: |
-#     Designs and tasks must cover Windows, macOS, and Linux
-#     Write all artifacts in Spanish
+context: |
+  SolVol Trade is a perpetual future on the realized volatility of SOL (the SOL-VOL index).
+  It is an entry for the Solana Foundation "Perps and Prediction Markets" hackathon.
+  The submission closes 2026-12-08 21:00 UTC. Scope every change to fit that clock.
+  The perp engine is Toly's percolator-lean v2 (commit 08abab6). We do not change or deploy that program.
+  We create our own market on it and we are its oracle authority.
+  Devnet only. No step may sign on mainnet. Every signing script checks the devnet genesis hash first.
+  Write every artifact in English, in ASD-STE100 Simplified Technical English.
+  Commits use Conventional Commits, one small logical change per commit. No AI attribution lines.
+  Code has no comments inside function bodies. A docblock above a declaration is the only comment.
+  Check every npm package before install: exact name, publisher, age, install scripts, known bad versions. Pin versions.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always state what is out of scope
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
-
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+rules:
+  proposal:
+    - State what is out of scope.
+  tasks:
+    - Break tasks into chunks of 2 hours or less.
+    - Put the riskiest proof first.
