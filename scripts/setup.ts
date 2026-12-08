@@ -1,8 +1,8 @@
 import { Connection, Keypair, PublicKey, SystemProgram } from "@solana/web3.js";
 import { createMint, getOrCreateAssociatedTokenAccount, mintTo } from "@solana/spl-token";
 import { devnet, key, send } from "../src/chain.js";
-import { loadManifest, saveManifest, type MarketName } from "../src/manifest.js";
-import { binanceCloses } from "../src/prices.js";
+import { MARKET_SETUP, loadManifest, saveManifest, type MarketName } from "../src/manifest.js";
+import { ASSETS, binanceCloses } from "../src/prices.js";
 import { encodeE6, settle, toIndex } from "../src/vol-index.js";
 import { LEAN_ABI, packFundingCapV2 } from "../vendor/percolator/abi.js";
 import { PORTFOLIO_SIZE } from "../vendor/percolator/constants.js";
@@ -30,7 +30,8 @@ const rent = (conn: Connection, size: number) => conn.getMinimumBalanceForRentEx
 const marketName = (process.argv[2] ?? "live") as MarketName;
 const conn = await devnet();
 const maker = key("maker");
-const oracle = key(marketName === "live" ? "keeper" : "replay-keeper");
+if (!MARKET_SETUP[marketName]) throw new Error(`unknown market ${marketName}; use one of ${Object.keys(MARKET_SETUP).join(", ")}`);
+const oracle = key(MARKET_SETUP[marketName].oracleKey);
 const m = loadManifest();
 const P = new PublicKey(m.percolator);
 const program = await conn.getAccountInfo(P);
@@ -74,7 +75,7 @@ const makerPfl = parsePortfolio((await conn.getAccountInfo(new PublicKey(m.maker
 console.log(`maker portfolio ${m.maker.portfolio}, capital ${Number(makerPfl.capital) / 1e6} USDC`);
 
 if (!m.markets[marketName]) {
-  const index = process.argv[3] ? Number(process.argv[3]) : toIndex(settle(await binanceCloses(Date.now() / 1000 - 30 * 86400)));
+  const index = process.argv[3] ? Number(process.argv[3]) : toIndex(settle(await binanceCloses(Date.now() / 1000 - 30 * 86400, undefined, ASSETS[MARKET_SETUP[marketName].asset].binance)));
   const params = solvolParams(encodeE6(index), maker.publicKey);
   const problem = marketParamsV2Problem(params);
   if (problem) throw new Error(`market parameters: ${problem}`);
