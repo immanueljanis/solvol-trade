@@ -16,28 +16,22 @@ export function Hedge({ index, mark, imBps, onUse }: Props) {
   const units = (index * v * t) / 40_000;
   const notional = units * mark;
   return (
-    <section aria-labelledby="hedge-h">
-      <h2 id="hedge-h">Hedge an LP position</h2>
-      <p>A liquidity pool loses money when SOL moves a lot. A long VOL position gains when SOL moves more than the index expects. This estimate sizes that hedge.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12, maxWidth: 460 }}>
-        <div className="field">
-          <label htmlFor="pool">Pool value</label>
-          <div className="input"><input id="pool" inputMode="decimal" value={pool} onChange={(e) => setPool(e.target.value)} /><span>USDC</span></div>
-        </div>
-        <div className="field">
-          <label htmlFor="days">Horizon</label>
-          <div className="input"><input id="days" inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /><span>days</span></div>
+    <div className="hedge">
+      <div className="hedge-form">
+        <p className="hint">A liquidity pool loses money when SOL moves a lot. A long VOL position gains when SOL moves more than the index expects. This sizes that hedge.</p>
+        <div className="btns">
+          <label className="input"><span>Pool</span><input inputMode="decimal" value={pool} onChange={(e) => setPool(e.target.value)} /><span>USDC</span></label>
+          <label className="input"><span>Horizon</span><input inputMode="numeric" value={days} onChange={(e) => setDays(e.target.value)} /><span>days</span></label>
         </div>
       </div>
       <div className="hedge-out">
-        <strong className="num">{fmt2(units)}</strong>
-        <span className="muted">units long VOL ≈ {fmtUsd(notional)} USDC, margin {fmtUsd((notional * imBps) / 1e4)} USDC</span>
+        <div><strong>{fmt2(units)}</strong> <span className="muted">units long VOL ≈ {fmtUsd(notional)} USDC, margin {fmtUsd((notional * imBps) / 1e4)} USDC</span></div>
+        <div className="formula">N = I × V × T / 40,000 = {fmtVol(index)} × {fmtUsd(v)} × ({Number(days) || 0} / 365) / 40,000</div>
+        <div className="row-end">
+          <span className="hint">Estimate only. It assumes a constant-product pool and a small change in volatility.</span>
+          <button className="btn sm ghost" onClick={() => onUse(Math.round(notional * 100) / 100)} disabled={notional <= 0}>Use this size</button>
+        </div>
       </div>
-      <div className="formula">N = I × V × T / 40,000 = {fmtVol(index)} × {fmtUsd(v)} × ({Number(days) || 0} / 365) / 40,000</div>
-      <p style={{ fontSize: 13 }}>Estimate only. It assumes a constant-product pool and a small change in volatility over the horizon.</p>
-      <button className="btn ghost" style={{ width: "auto", padding: "10px 16px" }} onClick={() => onUse(Math.round(notional * 100) / 100)} disabled={notional <= 0}>
-        Use this size in the trade panel
-      </button>
-    </section>
+    </div>
   );
 }
