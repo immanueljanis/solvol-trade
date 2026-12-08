@@ -14,12 +14,12 @@ export type Desk = {
 };
 
 /** A transaction that the maker pays for and has signed, as base64, waiting for the user wallet's signature. */
-export async function makerSigned(d: Desk, ixs: TransactionInstruction[], extra: Keypair[] = []): Promise<{ tx: string; makerSig: string }> {
+export async function makerSigned(d: Desk, ixs: TransactionInstruction[], extra: Keypair[] = []): Promise<{ tx: string; makerSig: string; blockhash: string; lastValidBlockHeight: number }> {
   const { blockhash, lastValidBlockHeight } = await d.conn.getLatestBlockhash("confirmed");
   const tx = new Transaction({ feePayer: d.maker.publicKey, blockhash, lastValidBlockHeight });
   tx.add(ComputeBudgetProgram.setComputeUnitLimit({ units: 800_000 }), ...ixs);
   tx.partialSign(d.maker, ...extra);
-  return { tx: tx.serialize({ requireAllSignatures: false }).toString("base64"), makerSig: tx.signature!.toString("base64") };
+  return { tx: tx.serialize({ requireAllSignatures: false }).toString("base64"), makerSig: tx.signature!.toString("base64"), blockhash, lastValidBlockHeight };
 }
 
 /** The user's test USDC account. */
