@@ -65,7 +65,8 @@
 .stack { display: grid; gap: 16px; padding: 120px 0 40px; }
 .segment h2, .stack h2, section.index h2 { font-size: clamp(34px, 5.2vw, 75px); line-height: 0.95; letter-spacing: -0.015em; max-width: 16ch; }
 .stack ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; margin: 24px 0 0; padding: 0; list-style: none; }
-.stack li { padding: 14px; text-align: center; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-70); }
+.stack li { display: grid; gap: 4px; padding: 14px 16px; font-size: 13px; color: var(--muted); }
+.stack li strong { color: var(--ink); font-size: 12px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.06em; }
 
 .drench { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 80px 0 0; background: var(--accent); color: #fff; }
 .drench article { display: grid; align-content: space-between; gap: 64px; min-height: 300px; padding: 30px; }

@@ -9,7 +9,13 @@ import { MARKETS, type Mk } from "./markets";
 import "./landing.css";
 
 const REPO = "https://github.com/immanueljanis/solvol-trade";
-const STACK = ["Solana", "Devnet", "Pyth", "Percolator-lean", "Lightweight Charts"];
+/** The open parts SolVol runs on, each with the job it does here. */
+const STACK = [
+  { name: "Solana devnet", role: "Settles every trade" },
+  { name: "Pyth", role: "Live prices on chain" },
+  { name: "percolator-lean", role: "The perp engine" },
+  { name: "Lightweight Charts", role: "The charts" },
+];
 const BANDS = [
   { name: "Calm", to: 50 },
   { name: "Normal", to: 80 },
@@ -169,10 +175,9 @@ export default function Landing() {
         </section>
 
         <section className="stack" aria-labelledby="stack-h">
-          <p className="eyebrow caps">Built on the open Solana stack</p>
           <h2 id="stack-h">From Pyth prices to perps on a public engine.</h2>
           <ul>
-            {STACK.map((s) => <li key={s} className="frame">{s}</li>)}
+            {STACK.map((s) => <li key={s.name} className="frame"><strong>{s.name}</strong><span>{s.role}</span></li>)}
           </ul>
         </section>
 
