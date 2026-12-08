@@ -1,7 +1,7 @@
 import { Connection, Keypair, PublicKey } from "@solana/web3.js";
 import fs from "node:fs";
 import path from "node:path";
-import { send } from "./chain.js";
+import { push } from "./chain.js";
 import { MAKER_LIMIT, RESTAMP_SLOTS } from "./limits.js";
 import { nextPrice } from "./oracle.js";
 import { makerFunding, signedQty } from "./position.js";
@@ -13,6 +13,7 @@ import { parseMarket, parsePortfolio } from "../vendor/percolator/parsers.js";
 const HISTORY_GAP_S = 60;
 const HISTORY_KEEP_S = 7 * 86400;
 const TICK_MS = 2000;
+const PUSH_WAIT_MS = 6000;
 
 /** One price observation: the price and the time it stands for (real time live, past time in a replay). */
 export type Tick = { price: number; nowS: number };
@@ -65,6 +66,7 @@ export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> 
     ? fs.readFileSync(historyFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as HistoryPoint)
     : [];
   let v = settle(closes);
+  let pushWait = 0;
   const state: KeeperState = { name: o.name, settled: toIndex(v), live: toIndex(v), lastClose: closes[closes.length - 1], history, closes };
 
   /** Rolls the hourly close when an hour has ended and recomputes the live index from the new price. */
@@ -106,12 +108,10 @@ export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> 
     if (t) observe(t);
     const nowS = t?.nowS ?? Date.now() / 1000;
 
-    const [mInfo, pInfo, slotN] = await Promise.all([
-      o.conn.getAccountInfo(o.market, "confirmed"),
-      o.conn.getAccountInfo(o.makerPortfolio, "confirmed"),
-      o.conn.getSlot("confirmed"),
-    ]);
+    const { context, value: [mInfo, pInfo] } = await o.conn.getMultipleAccountsInfoAndContext([o.market, o.makerPortfolio], "confirmed");
+    const slotN = context.slot;
     const m = parseMarket(mInfo!.data as Buffer);
+    if (Date.now() < pushWait && m.lastOracleSlot < BigInt(state.lastPushSlot ?? 0)) return;
     state.mark = Number(m.markPrice) / 1e6;
     const slot = BigInt(slotN);
     const dt = slot - m.lastOracleSlot;
@@ -123,7 +123,8 @@ export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> 
     const leg = parsePortfolio(pInfo!.data as Buffer).legs.find((l) => l.market.equals(o.market));
     const makerNet = leg ? signedQty(m, leg) : 0n;
     const f = makerFunding(makerNet, MAKER_LIMIT, empty ? 0n : oracleFundingCapE6(m, next, slot));
-    await send(o.conn, o.oracle, [updateOracle(o.percolator, { market: o.market, oracleAuth: o.oracle.publicKey, price: next, fundingSign: f.sign, fundingE6: f.e6 })], [], 200_000);
+    await push(o.conn, o.oracle, [updateOracle(o.percolator, { market: o.market, oracleAuth: o.oracle.publicKey, price: next, fundingSign: f.sign, fundingE6: f.e6 })]);
+    pushWait = Date.now() + PUSH_WAIT_MS;
     state.mark = Number(next) / 1e6;
     state.lastPushSlot = slotN;
     const prev = history[history.length - 1];
