@@ -2,7 +2,7 @@ import { PublicKey } from "@solana/web3.js";
 import { devnet, key } from "../src/chain.js";
 import { startKeeper } from "../src/keeper.js";
 import { loadManifest } from "../src/manifest.js";
-import { binanceCloses, pythTicks } from "../src/prices.js";
+import { binanceCloses, liveTicks } from "../src/prices.js";
 
 const conn = await devnet();
 const m = loadManifest();
@@ -15,7 +15,7 @@ const state = await startKeeper({
   oracle: key("keeper"),
   dataDir: "data",
   bootstrap: () => binanceCloses(Date.now() / 1000 - 30 * 86400),
-  source: pythTicks(),
+  source: liveTicks("SOL"),
 });
 setInterval(async () => {
   const s = state();
