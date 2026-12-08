@@ -46,7 +46,8 @@ type Api = { chart: IChartApi; area: ISeriesApi<"Area">; bars: ISeriesApi<"Histo
  * pane is how much the asset moved in each hour; the live hour is in the index color. Drag to pan, Ctrl + scroll or
  * pinch to zoom, a sideways swipe to pan (unless `wheel` is false), and hover to read one hour in the legend. A
  * plain vertical scroll over the chart scrolls the page: the chart fills most of a laptop screen, and the positions
- * are below it. Trades show as bubbles on their hour: the viewer's own trades large with a label, other traders'
+ * are below it. The wheel zooms only while Ctrl or ⌘ is down, because the chart zooms on the small vertical part of a
+ * sideways trackpad swipe. Trades show as bubbles on their hour: the viewer's own trades large with a label, other traders'
  * small. A label on the live point would run under the price scale, so a trade there has none; the PnL tag carries
  * it. An open position adds its entry and liquidation lines and a PnL tag at the live point.
  */
@@ -78,7 +79,7 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
         horzLine: { color: C.cross, style: LineStyle.Dashed, labelBackgroundColor: C.label },
       },
       handleScroll: { mouseWheel: wheel, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
-      handleScale: { mouseWheel: wheel, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
+      handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
     });
     const area = chart.addSeries(AreaSeries, {
       lineColor: C.accent,
@@ -104,7 +105,15 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
     api.current = { chart, area, bars, markers, lines: [] };
     shown.current = "";
     const el = box.current!;
-    const pageScroll = (e: WheelEvent) => void (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && e.stopPropagation());
+    let zoom = false;
+    const pageScroll = (e: WheelEvent) => {
+      const ctrl = e.ctrlKey || e.metaKey;
+      if (wheel && ctrl !== zoom) {
+        zoom = ctrl;
+        chart.applyOptions({ handleScale: { mouseWheel: zoom } });
+      }
+      if (!ctrl && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) e.stopPropagation();
+    };
     el.addEventListener("wheel", pageScroll, { capture: true });
     return () => {
       el.removeEventListener("wheel", pageScroll, { capture: true });
