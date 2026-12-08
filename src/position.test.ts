@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADL_ONE, SIDE } from "../vendor/percolator/constants.js";
-import { makerFunding, signedQty, unsettledPnl } from "./position.js";
+import { makerFunding, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 
 const market = { adlLong: ADL_ONE, adlShort: ADL_ONE / 2n, kLong: 5_000_000n * 10_000n, kShort: -5_000_000n * 10_000n, abi: "v2" as const };
 
@@ -26,4 +26,10 @@ test("maker long beyond its limit makes shorts pay the full cap", () => {
 
 test("a flat maker passes no funding", () => {
   assert.deepEqual(makerFunding(0n, 100n, 1_000n), { sign: 0, e6: 0n });
+});
+
+test("portfolio totals count the locked maintenance margin as the owner's collateral", () => {
+  const p = { capital: 470_924_505n, totalLockedMm: 28_978_898n, totalIm: 33_808_714n };
+  assert.deepEqual(portfolioTotals(p, -1_500_000n), { collateral: 499_903_403n, equity: 498_403_403n, free: 466_094_689n });
+  assert.equal(portfolioTotals({ capital: 1n, totalLockedMm: 0n, totalIm: 5n }, 0n).free, 0n);
 });

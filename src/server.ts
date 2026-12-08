@@ -7,7 +7,7 @@ import { checkTrade } from "./desk.js";
 import { startKeeper, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { loadManifest, type MarketName } from "./manifest.js";
-import { signedQty, unsettledPnl } from "./position.js";
+import { portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 import { binanceCloses, pythTicks } from "./prices.js";
 import { replayTicks } from "./replay.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
@@ -194,12 +194,11 @@ async function accountView(q: URLSearchParams) {
     const mark = Number(on.markPrice) / 1e6;
     positions.push({ market: name, side: leg.sideName, qty: Number(qty) / 1e6, mark, unrealized: Number(unrealized) / 1e6, breakEven: mark - Number(unrealized) / Number(qty) });
   }
-  const equity = p.capital + open;
-  const free = p.capital + p.totalLockedMm > p.totalIm ? p.capital + p.totalLockedMm - p.totalIm : 0n;
+  const { collateral, equity, free } = portfolioTotals(p, open);
   return {
     owner: owner.toBase58(), usdc,
     portfolio: {
-      address: a.portfolio, capital: Number(p.capital) / 1e6, equity: Number(equity) / 1e6, free: Number(free) / 1e6,
+      address: a.portfolio, capital: Number(collateral) / 1e6, equity: Number(equity) / 1e6, free: Number(free) / 1e6,
       initialMargin: Number(p.totalIm) / 1e6, maintenanceMargin: Number(p.totalMm) / 1e6,
       pnl: Number(equity - BigInt(a.deposited) + BigInt(a.withdrawn)) / 1e6, positions,
     },

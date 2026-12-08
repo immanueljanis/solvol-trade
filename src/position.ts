@@ -26,3 +26,13 @@ export function makerFunding(makerNet: bigint, limit: bigint, cap: bigint): { si
   const abs = makerNet < 0n ? -makerNet : makerNet;
   return { sign: makerNet < 0n ? 0 : 1, e6: (cap * (abs < limit ? abs : limit)) / limit };
 }
+
+/**
+ * The totals of a portfolio in quote atoms. The engine moves the maintenance margin of each open leg out of `capital`
+ * into `totalLockedMm`; that margin is still the owner's money, so collateral and equity add it back. `open` is the
+ * unsettled PnL of the open legs. Free collateral is what is left after the initial margin, never below 0.
+ */
+export function portfolioTotals(p: { capital: bigint; totalLockedMm: bigint; totalIm: bigint }, open: bigint): { collateral: bigint; equity: bigint; free: bigint } {
+  const collateral = p.capital + p.totalLockedMm;
+  return { collateral, equity: collateral + open, free: collateral > p.totalIm ? collateral - p.totalIm : 0n };
+}
