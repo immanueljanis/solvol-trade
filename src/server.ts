@@ -4,6 +4,7 @@ import path from "node:path";
 import { Keypair, PublicKey, Transaction, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
 import { devnet, key, send } from "./chain.js";
 import { checkTrade } from "./desk.js";
+import { HttpError, asHttpError } from "./http-error.js";
 import { startKeeper, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { loadManifest, type MarketName } from "./manifest.js";
@@ -24,12 +25,6 @@ const TX_PER_HOUR = 30;
 const PENDING_TTL_MS = 120_000;
 const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon", ".json": "application/json", ".woff2": "font/woff2" };
 
-/** An error with the HTTP status and the extra fields the client gets. */
-class HttpError extends Error {
-  constructor(public status: number, message: string, public extra: Record<string, unknown> = {}) {
-    super(message);
-  }
-}
 
 type Account = { portfolio: string; deposited: string; withdrawn: string };
 type Pending = { owner: string; kind: "onboard" | "trade" | "withdraw"; amount: bigint; portfolio: string; blockhash: string; lastValidBlockHeight: number; at: number };
@@ -322,7 +317,7 @@ http.createServer(async (req, res) => {
     const body = await route(url.searchParams, req);
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
   } catch (e) {
-    const err = e instanceof HttpError ? e : new HttpError(500, (e as Error).message.slice(0, 300));
+    const err = asHttpError(e);
     res.writeHead(err.status, { "content-type": "application/json" }).end(JSON.stringify({ error: err.message, ...err.extra }));
   }
 }).listen(PORT, () => console.log(`solvol server on http://localhost:${PORT}`));
