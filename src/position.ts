@@ -23,7 +23,7 @@ export function unsettledPnl(m: SideState, l: LegState & { entryK: bigint }): bi
 /** Sizes under this many units count as flat, so float sums of fill sizes do not leave dust. */
 const DUST = 1e-6;
 /** A fill-based size within this many units of the chain's size is the same size. */
-export const SAME_QTY = 0.001;
+const SAME_QTY = 0.001;
 
 /** One relayed trade. `before` is the owner's signed size on chain just before it; older fills lack it. */
 export type FillLike = { side: "long" | "short"; close: boolean; qty: number; price: number; before?: number };
@@ -32,15 +32,19 @@ export type FillLike = { side: "long" | "short"; close: boolean; qty: number; pr
  * The signed size and the average entry index of one owner's position on one market, from the owner's fills in time
  * order. A close fill carries the side of the position it closes. Fills on the same side as the position average in by
  * size; fills on the other side reduce it at the same entry, and the part past flat starts a new entry at its price.
- * When a fill's `before` differs from the size so far, a fill is missing from the record: the size takes `before` and
- * the entry is unknown (null) until the position is flat again. The engine settles PnL into collateral whenever a
+ * When a fill's `before` differs from the size so far, a fill is missing from the record: the size takes `before`, and
+ * the entry is unknown (null) until the position is flat or flips. A `before` equal to the size before the previous
+ * fill is a chain read one trade stale, not a missing fill, so it changes nothing. The engine settles PnL into collateral whenever a
  * portfolio changes, so its own break-even moves to the mark; this entry stays where the trader got in.
  */
 export function averageEntry(fills: FillLike[]): { qty: number; entry: number | null } {
   let qty = 0;
+  let prev = 0;
   let entry: number | null = 0;
   for (const f of fills) {
-    if (f.before !== undefined && Math.abs(f.before - qty) > SAME_QTY) [qty, entry] = [f.before, null];
+    const b = f.before;
+    if (b !== undefined && Math.abs(b - qty) > SAME_QTY && Math.abs(b - prev) > SAME_QTY) [qty, entry] = [b, null];
+    prev = qty;
     const d = (f.side === "long") !== f.close ? f.qty : -f.qty;
     if (Math.abs(qty) < DUST) entry = f.price;
     else if (Math.sign(d) === Math.sign(qty)) entry = entry === null ? null : (entry * Math.abs(qty) + f.price * Math.abs(d)) / (Math.abs(qty) + Math.abs(d));

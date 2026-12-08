@@ -31,6 +31,13 @@ test("a fill whose size before differs from the record resyncs the size, with no
   assert.deepEqual(averageEntry([{ ...fill("long", 2, 90), before: 0 }, { ...fill("long", 2, 100), before: 2 }]), { qty: 4, entry: 95 });
 });
 
+test("a before one trade stale keeps the entry; an unknown entry stays unknown on a reduce and is known again after a flip", () => {
+  assert.deepEqual(averageEntry([{ ...fill("long", 1, 100), before: 0 }, { ...fill("long", 1, 110), before: 0 }]), { qty: 2, entry: 105 });
+  const lost = { ...fill("long", 1, 100), before: 2 };
+  assert.deepEqual(averageEntry([lost, fill("long", 1, 90, true)]), { qty: 2, entry: null });
+  assert.deepEqual(averageEntry([lost, fill("short", 5, 90)]), { qty: -2, entry: 90 });
+});
+
 test("fillEntry gives the fill entry only when the fills match the chain's size", () => {
   assert.equal(fillEntry(-3, [fill("short", 4, 120), fill("short", 1, 110, true)]), 120);
   assert.equal(fillEntry(2, [fill("long", 1, 100)]), null);
