@@ -8,7 +8,7 @@ import { HttpError, asHttpError } from "./http-error.js";
 import { startKeeper, type KeeperOptions, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { MARKET_SETUP, loadManifest, type MarketName } from "./manifest.js";
-import { averageEntry, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
+import { SAME_QTY, averageEntry, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 import { ASSETS, binanceCloses, liveTicks } from "./prices.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
 import { encodeE6 } from "./vol-index.js";
@@ -26,8 +26,11 @@ const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javas
 
 
 type Account = { portfolio: string; deposited: string; withdrawn: string };
-/** One user trade the desk relayed, at the mark read right after it confirmed (the mark at build time if that read fails). */
-type Fill = { t: number; owner: string; market: MarketName; side: "long" | "short"; close: boolean; qty: number; price: number; signature: string };
+/**
+ * One user trade the desk relayed, at the mark read right after it confirmed (the mark at build time if that read
+ * fails). `before` is the owner's signed size on chain when the desk built it; older fills lack it.
+ */
+type Fill = { t: number; owner: string; market: MarketName; side: "long" | "short"; close: boolean; qty: number; price: number; before?: number; signature: string };
 type Pending = {
   owner: string; kind: "onboard" | "trade" | "withdraw"; amount: bigint; portfolio: string; blockhash: string; lastValidBlockHeight: number; at: number;
   trade?: Omit<Fill, "t" | "owner" | "signature">;
@@ -208,9 +211,6 @@ function portfolioView(p: Portfolio, c: Awaited<ReturnType<typeof chain>>) {
   return { positions, ...portfolioTotals(p, open) };
 }
 
-/** A fill-based position within this many units of the chain's size is the same position. */
-const SAME_QTY = 0.001;
-
 /**
  * Account view: test USDC, collateral, equity, PnL since the first deposit and the open positions. A position's entry
  * and PnL come from the owner's own fills when the fills add up to the size on chain, so they stay at the trader's entry
@@ -228,7 +228,7 @@ async function accountView(q: URLSearchParams) {
   const mine = fills.filter((f) => f.owner === owner.toBase58());
   const positions = view.positions.map((x) => {
     const own = averageEntry(mine.filter((f) => f.market === x.market));
-    return Math.abs(own.qty - x.qty) > SAME_QTY ? x : { ...x, entry: own.entry, unrealized: x.qty * (x.mark - own.entry) };
+    return own.entry === null || Math.abs(own.qty - x.qty) > SAME_QTY ? x : { ...x, entry: own.entry, unrealized: x.qty * (x.mark - own.entry) };
   });
   return {
     owner: owner.toBase58(), usdc,
@@ -311,7 +311,7 @@ async function tradeTx(b: Record<string, unknown>) {
   });
   if (!check.ok) throw new HttpError(409, check.reason, check.max === undefined ? {} : { max: Number(check.max) / 1e6 });
   rateLimit(owner.toBase58());
-  const trade = { market: mk.name, side, close, qty: Number(qty) / 1e6, price: Number(on.markPrice) / 1e6 } as const;
+  const trade = { market: mk.name, side, close, qty: Number(qty) / 1e6, price: Number(on.markPrice) / 1e6, before: Number(userQty) / 1e6 } as const;
   return offer({ owner: owner.toBase58(), kind: "trade", amount: 0n, portfolio: portfolio.toBase58(), trade }, await tradeIxs(desk, { market: mk.key, owner, portfolio, side, close, qty }));
 }
 

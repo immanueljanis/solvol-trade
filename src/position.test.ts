@@ -23,6 +23,14 @@ test("a new open after a flat position does not mix with the old entry", () => {
   assert.deepEqual(averageEntry([fill("long", 2, 80), fill("long", 2, 85, true), fill("long", 1, 100)]), { qty: 1, entry: 100 });
 });
 
+test("a fill whose size before differs from the record resyncs the size, with no known entry until flat", () => {
+  const closeAll = { ...fill("long", 2, 95, true), before: 2 };
+  assert.deepEqual(averageEntry([closeAll]), { qty: 0, entry: 0 });
+  assert.deepEqual(averageEntry([closeAll, { ...fill("long", 1, 100), before: 0 }]), { qty: 1, entry: 100 });
+  assert.deepEqual(averageEntry([{ ...fill("long", 1, 100), before: 2 }]), { qty: 3, entry: null });
+  assert.deepEqual(averageEntry([{ ...fill("long", 2, 90), before: 0 }, { ...fill("long", 2, 100), before: 2 }]), { qty: 4, entry: 95 });
+});
+
 const market = { adlLong: ADL_ONE, adlShort: ADL_ONE / 2n, kLong: 5_000_000n * 10_000n, kShort: -5_000_000n * 10_000n, abi: "v2" as const };
 
 test("signed quantity follows the side and the ADL factor", () => {
