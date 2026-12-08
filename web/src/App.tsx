@@ -3,16 +3,16 @@ import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { Transaction } from "@solana/web3.js";
 import { AccountPanel } from "./AccountPanel";
-import { api, ApiError, type AccountView, type Close, type MarketView, type Position } from "./api";
+import { api, ApiError, type AccountView, type Close, type Fill, type MarketView, type Position } from "./api";
 import { Bottom } from "./Bottom";
 import { dayAgoIndex } from "./chart-data";
 import { band, explorer, fmt2, fmtUsd, fmtVol } from "./format";
-import { IndexChart, type Range } from "./IndexChart";
+import { IndexChart, type ChartPosition, type Range } from "./IndexChart";
 import { Logo } from "./Logo";
-import { TradePanel } from "./TradePanel";
+import { isMk, MARKETS, type Mk } from "./markets";
+import { liquidationIndex, TradePanel } from "./TradePanel";
 
 type Toast = { text: string; sig?: string };
-type Mk = "live" | "replay";
 
 const replayFmt = new Intl.DateTimeFormat([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
@@ -84,7 +84,10 @@ function WalletButton({ open, setOpen }: { open: boolean; setOpen: (o: boolean) 
 export function App() {
   const { publicKey, signTransaction } = useWallet();
   const owner = publicKey?.toBase58() ?? null;
-  const [mk, setMk] = useState<Mk>(() => (new URLSearchParams(location.search).get("m") === "replay" ? "replay" : "live"));
+  const [mk, setMk] = useState<Mk>(() => {
+    const m = new URLSearchParams(location.search).get("m");
+    return isMk(m) ? m : "live";
+  });
   const [range, setRange] = useState<Range>("7d");
   const [market, setMarket] = useState<MarketView | null>(null);
   const [closes, setCloses] = useState<Close[]>([]);
@@ -95,6 +98,8 @@ export function App() {
   const [side, setSide] = useState<"long" | "short">("long");
   const [notional, setNotional] = useState("500");
   const [walletMenu, setWalletMenu] = useState(false);
+  const [fills, setFills] = useState<Fill[]>([]);
+  const { ticker, asset } = MARKETS[mk];
 
   const loadMarket = useCallback(async () => {
     try {
@@ -107,10 +112,11 @@ export function App() {
     } catch (e) {
       if (e instanceof ApiError && e.message === "no such market") {
         setMk("live");
-        setToast({ text: "The replay market is not set up yet." });
+        setToast({ text: `The ${ticker} ${mk === "replay" ? "replay " : ""}market is not set up yet.` });
       } else setOffline(true);
     }
-  }, [mk]);
+  }, [mk, ticker]);
+  const loadFills = useCallback(() => api<Fill[]>(`/api/fills?m=${mk}`).then(setFills).catch(() => undefined), [mk]);
   const loadAccount = useCallback(async () => {
     if (!owner) return setAccount(null);
     setAccount(await api<AccountView>(`/api/account?owner=${owner}`).catch(() => null));
@@ -129,6 +135,13 @@ export function App() {
     const id = setInterval(load, mk === "replay" ? 10_000 : 300_000);
     return () => clearInterval(id);
   }, [mk]);
+  useEffect(() => {
+    history.replaceState(null, "", mk === "live" ? location.pathname : `?m=${mk}`);
+    setFills([]);
+    void loadFills();
+    const id = setInterval(loadFills, 5000);
+    return () => clearInterval(id);
+  }, [mk, loadFills]);
   useEffect(() => {
     void loadAccount();
     const id = setInterval(loadAccount, 5000);
@@ -150,14 +163,14 @@ export function App() {
         const signed = await signTransaction(Transaction.from(fromB64(tx)));
         const { signature } = await api<{ signature: string }>("/api/send", { tx: toB64(signed.serialize()) });
         setToast({ text: done, sig: signature });
-        await Promise.all([loadAccount(), loadMarket()]);
+        await Promise.all([loadAccount(), loadMarket(), loadFills()]);
       } catch (e) {
         setToast({ text: explain(e) });
       } finally {
         setBusy(null);
       }
     },
-    [owner, signTransaction, loadAccount, loadMarket],
+    [owner, signTransaction, loadAccount, loadMarket, loadFills],
   );
 
   const faucet = async () => {
@@ -183,6 +196,17 @@ export function App() {
   const change = dayAgo === null || !market ? null : live - dayAgo;
   const f = market?.funding;
   const v = (s: string) => (market ? s : "–");
+  const held = account?.portfolio?.positions.find((p) => p.market === mk) ?? null;
+  const chartPosition: ChartPosition | null =
+    held && market && account?.portfolio
+      ? {
+          side: held.side,
+          qty: Math.abs(held.qty),
+          entry: held.breakEven,
+          pnl: held.unrealized,
+          liq: liquidationIndex(held.side, account.portfolio.equity, Math.abs(held.qty), held.mark, market.params.mmBps / 1e4),
+        }
+      : null;
 
   return (
     <div className="app">
@@ -207,16 +231,17 @@ export function App() {
           <div className="mkt">
             <span className="mkt-icon" aria-hidden="true"><Logo /></span>
             <div className="mkt-name">
-              <strong>SOL-VOL</strong>
-              <span>Perp on how much SOL moves</span>
+              <strong>{ticker}</strong>
+              <span>{mk === "replay" ? "The 4 December SOL crash, again" : `Perp on how much ${asset} moves`}</span>
             </div>
-            <div className="seg" role="group" aria-label="Market feed">
-              <button aria-pressed={mk === "live"} onClick={() => setMk("live")}>Live</button>
-              <button aria-pressed={mk === "replay"} onClick={() => setMk("replay")}>Replay</button>
+            <div className="seg" role="group" aria-label="Market">
+              {(Object.keys(MARKETS) as Mk[]).map((k) => (
+                <button key={k} aria-pressed={mk === k} onClick={() => setMk(k)}>{MARKETS[k].tab}</button>
+              ))}
             </div>
           </div>
           <div className="figure" aria-live="polite">
-            <span className={`big ${market ? "" : "skeleton"}`} title="How much SOL moves, as yearly volatility from hourly Pyth prices. 60 means SOL moves like an asset with 60% yearly volatility.">
+            <span className={`big ${market ? "" : "skeleton"}`} title={`How much ${asset} moves, as yearly volatility from hourly Pyth prices. 60 means ${asset} moves like an asset with 60% yearly volatility.`}>
               {market ? fmtVol(live) : "00.0"}
             </span>
             <span className="figure-side">
@@ -228,7 +253,7 @@ export function App() {
           </div>
           <dl className="stats">
             <div className="stat"><dt title="The perp price on chain. The keeper moves it toward the index in steps.">Mark</dt><dd>{v(fmtVol(market?.mark ?? 0))}</dd></div>
-            <div className="stat"><dt>{mk === "replay" ? "SOL price then" : "SOL price (Pyth)"}</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "–"}</dd></div>
+            <div className="stat"><dt>{mk === "replay" ? `${asset} price then` : `${asset} price (Pyth)`}</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "–"}</dd></div>
             <div className="stat"><dt title="The total size of all open long positions">Open interest</dt><dd>{v(`${fmt2(market?.openInterest ?? 0)} units`)}</dd></div>
             <div className="stat">
               <dt title="Paid by the side most traders are on, to the maker desk that holds the other side">Funding / 8h</dt>
@@ -252,7 +277,18 @@ export function App() {
             </div>
           </div>
           {market && closes.length > 26 ? (
-            <IndexChart closes={closes} live={live} price={market.price} now={now} range={range} />
+            <IndexChart
+              closes={closes}
+              live={live}
+              price={market.price}
+              now={now}
+              range={range}
+              ticker={ticker}
+              asset={asset}
+              position={chartPosition}
+              fills={mk === "replay" ? [] : fills}
+              owner={owner}
+            />
           ) : (
             <div className="chart"><div className="chart-box skeleton" /></div>
           )}
@@ -286,6 +322,8 @@ export function App() {
 
         <Bottom
           connected={!!owner}
+          owner={owner}
+          fills={fills}
           account={account}
           market={market}
           closes={closes}
@@ -302,7 +340,7 @@ export function App() {
       <footer className="status">
         <span><i className={`dot ${offline ? "off" : ""}`} />{offline ? "Server offline" : "Connected"}</span>
         <span>Oracle age {market ? `${market.oracleAgeSlots} slots` : "–"}</span>
-        <span>Index from Pyth SOL/USD · Engine: percolator-lean</span>
+        <span>Index from Pyth {asset}/USD · Engine: percolator-lean</span>
         <span className="spacer" />
         <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>
       </footer>
