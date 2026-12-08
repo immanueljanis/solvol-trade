@@ -88,11 +88,10 @@ let snapshot: { at: number; slot: bigint; markets: Map<string, Market>; maker: P
 async function chain() {
   if (snapshot && Date.now() - snapshot.at < 1500) return snapshot;
   const keys = Object.values(markets).map((x) => x!.key);
-  const [infos, makerInfo, slot] = await Promise.all([
-    conn.getMultipleAccountsInfo(keys, "confirmed"),
-    conn.getAccountInfo(desk.makerPortfolio, "confirmed"),
-    conn.getSlot("confirmed"),
-  ]);
+  const { context, value } = await conn.getMultipleAccountsInfoAndContext([...keys, desk.makerPortfolio], "confirmed");
+  const infos = value.slice(0, keys.length);
+  const makerInfo = value[keys.length];
+  const slot = context.slot;
   const ms = new Map(keys.map((k, i) => [k.toBase58(), parseMarket(infos[i]!.data as Buffer)]));
   snapshot = { at: Date.now(), slot: BigInt(slot), markets: ms, maker: parsePortfolio(makerInfo!.data as Buffer) };
   return snapshot;
