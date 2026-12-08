@@ -44,11 +44,11 @@ type Api = { chart: IChartApi; area: ISeriesApi<"Area">; bars: ISeriesApi<"Histo
  * The interactive index chart (TradingView Lightweight Charts). The upper pane is the index as an area, one point per
  * hourly close and the live value at the right edge, with a dashed line and an axis tag at the live value. The lower
  * pane is how much the asset moved in each hour; the live hour is in the index color. Drag to pan, Ctrl + scroll or
- * pinch to zoom (unless `wheel` is false), and hover to read one hour in the legend. A plain scroll over the chart
- * scrolls the page: the chart fills most of a laptop screen, and the positions are below it. Trades show as bubbles on
- * their hour: the viewer's own trades large with a label, other traders' small. A label on the live point would run
- * under the price scale, so a trade there has none; the PnL tag carries it. An open position adds its entry and
- * liquidation lines and a PnL tag at the live point.
+ * pinch to zoom, a sideways swipe to pan (unless `wheel` is false), and hover to read one hour in the legend. A
+ * plain vertical scroll over the chart scrolls the page: the chart fills most of a laptop screen, and the positions
+ * are below it. Trades show as bubbles on their hour: the viewer's own trades large with a label, other traders'
+ * small. A label on the live point would run under the price scale, so a trade there has none; the PnL tag carries
+ * it. An open position adds its entry and liquidation lines and a PnL tag at the live point.
  */
 export function IndexChart({ closes, live, price, now, range, wheel = true, label, ticker = "SOL-VOL", asset = "SOL", position = null, fills = [], owner = null }: Props) {
   const box = useRef<HTMLDivElement>(null);
@@ -104,7 +104,7 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
     api.current = { chart, area, bars, markers, lines: [] };
     shown.current = "";
     const el = box.current!;
-    const pageScroll = (e: WheelEvent) => void (!e.ctrlKey && !e.metaKey && e.stopPropagation());
+    const pageScroll = (e: WheelEvent) => void (!e.ctrlKey && !e.metaKey && Math.abs(e.deltaY) >= Math.abs(e.deltaX) && e.stopPropagation());
     el.addEventListener("wheel", pageScroll, { capture: true });
     return () => {
       el.removeEventListener("wheel", pageScroll, { capture: true });
