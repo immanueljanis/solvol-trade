@@ -5,7 +5,7 @@ import { Keypair, PublicKey, Transaction, VersionedTransaction, type Transaction
 import { devnet, key, send } from "./chain.js";
 import { checkTrade } from "./desk.js";
 import { HttpError, asHttpError } from "./http-error.js";
-import { startKeeper, type KeeperState } from "./keeper.js";
+import { startKeeper, type KeeperOptions, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { MARKET_SETUP, loadManifest, type MarketName } from "./manifest.js";
 import { portfolioTotals, signedQty, unsettledPnl } from "./position.js";
@@ -48,30 +48,35 @@ const desk: Desk = {
 fs.mkdirSync(DATA, { recursive: true });
 
 const markets: Partial<Record<MarketName, { key: PublicKey; state: () => KeeperState }>> = {};
-for (const name of ["live", "jup", "jto"] as const) {
+
+/**
+ * Starts the keeper of one market from the manifest. A market whose oracle key is missing or is not the market's oracle
+ * authority, or whose price history cannot load, is logged and left out (it answers 404), so the other markets run.
+ */
+async function startMarket(name: MarketName, feed: () => Promise<Pick<KeeperOptions, "bootstrap" | "source">>) {
   const info = m.markets[name];
-  if (!info) continue;
-  const { asset, oracleKey } = MARKET_SETUP[name];
-  const market = new PublicKey(info.market);
-  markets[name] = {
-    key: market,
-    state: await startKeeper({
-      name, conn, percolator: desk.percolator, market, makerPortfolio: desk.makerPortfolio, oracle: key(oracleKey), dataDir: DATA,
-      bootstrap: () => binanceCloses(Date.now() / 1000 - 30 * 86400, undefined, ASSETS[asset].binance), source: liveTicks(asset),
-    }),
-  };
+  if (!info) return;
+  try {
+    const oracle = key(MARKET_SETUP[name].oracleKey);
+    if (oracle.publicKey.toBase58() !== info.oracleAuth) throw new Error(`key "${MARKET_SETUP[name].oracleKey}" is not the oracle authority ${info.oracleAuth}`);
+    const market = new PublicKey(info.market);
+    const state = await startKeeper({ name, conn, percolator: desk.percolator, market, makerPortfolio: desk.makerPortfolio, oracle, dataDir: DATA, ...(await feed()) });
+    markets[name] = { key: market, state };
+  } catch (e) {
+    console.error(`${new Date().toISOString()} market ${name} not started: ${(e as Error)?.message ?? e}`);
+  }
 }
-if (m.markets.replay && m.replay) {
-  const w = m.replay;
-  const all = await binanceCloses(w.from - 30 * 86400, w.to);
-  const market = new PublicKey(m.markets.replay.market);
-  markets.replay = {
-    key: market,
-    state: await startKeeper({
-      name: "replay", conn, percolator: desk.percolator, market, makerPortfolio: desk.makerPortfolio, oracle: key("replay-keeper"), dataDir: DATA,
-      bootstrap: async () => all.filter((c) => c.t <= w.from), source: replayTicks(all.filter((c) => c.t >= w.from)),
-    }),
-  };
+
+for (const name of ["live", "jup", "jto"] as const) {
+  const asset = MARKET_SETUP[name].asset;
+  await startMarket(name, async () => ({ bootstrap: () => binanceCloses(Date.now() / 1000 - 30 * 86400, undefined, ASSETS[asset].binance), source: liveTicks(asset) }));
+}
+const w = m.replay;
+if (w) {
+  await startMarket("replay", async () => {
+    const all = await binanceCloses(w.from - 30 * 86400, w.to);
+    return { bootstrap: async () => all.filter((c) => c.t <= w.from), source: replayTicks(all.filter((c) => c.t >= w.from)) };
+  });
 }
 
 const accountsFile = path.join(DATA, "accounts.json");
