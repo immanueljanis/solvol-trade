@@ -50,3 +50,11 @@ export async function binanceCloses(fromS: number, toS = Date.now() / 1000): Pro
   }
   return out;
 }
+
+/** The live tick source for the keeper: the Pyth SOL/USD price on mainnet at the current time. */
+export function pythTicks(mainnet = new Connection(MAINNET_RPC_URL, "confirmed")): () => Promise<{ price: number; nowS: number }> {
+  return async () => {
+    const nowS = Date.now() / 1000;
+    return { price: (await pythSolUsd(mainnet, nowS)).price, nowS };
+  };
+}
