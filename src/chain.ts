@@ -9,9 +9,24 @@ const KEY_DIR = path.resolve(process.env.KEY_DIR ?? "keys");
 const BLOCKHASH_REUSE_MS = 20_000;
 let recent = { hash: "", at: 0 };
 
+/**
+ * A fetch for the RPC client that sends a request again when the RPC answers 429 (rate limit), after waitMs, 2·waitMs
+ * and 4·waitMs, then returns the last answer as it is. The public devnet RPC limits each IP, and a bounded retry here
+ * covers every call (keeper, transaction builds, relay) instead of failing the user's step.
+ */
+export function retry429(f: typeof fetch = fetch, waitMs = 500): typeof fetch {
+  return async (input, init) => {
+    for (let i = 0; ; i++) {
+      const res = await f(input, init);
+      if (res.status !== 429 || i === 3) return res;
+      await new Promise((r) => setTimeout(r, waitMs * 2 ** i));
+    }
+  };
+}
+
 /** Opens a connection at confirmed commitment and refuses every cluster but devnet (genesis hash check). */
 export async function devnet(): Promise<Connection> {
-  const conn = new Connection(RPC_URL, { commitment: "confirmed", disableRetryOnRateLimit: true });
+  const conn = new Connection(RPC_URL, { commitment: "confirmed", disableRetryOnRateLimit: true, fetch: retry429() });
   await assertDevnet(conn);
   return conn;
 }
