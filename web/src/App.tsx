@@ -15,8 +15,6 @@ import { liquidationIndex, TradePanel } from "./TradePanel";
 
 type Toast = { text: string; sig?: string };
 
-const replayFmt = new Intl.DateTimeFormat([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
-
 /** Turns a server refusal or a wallet error into one plain sentence. */
 function explain(e: unknown): string {
   if (e instanceof ApiError) {
@@ -95,16 +93,12 @@ export function App() {
 
   const loadMarket = useCallback(async () => {
     try {
-      const next = await api<MarketView>(`/api/market?m=${mk}`);
-      setMarket((prev) => {
-        if (prev?.name === "replay" && next.name === "replay" && (next.priceTime ?? 0) < (prev.priceTime ?? 0)) setToast({ text: "Replay restarted from the first hour." });
-        return next;
-      });
+      setMarket(await api<MarketView>(`/api/market?m=${mk}`));
       setOffline(false);
     } catch (e) {
       if (e instanceof ApiError && e.message === "no such market") {
         setMk("live");
-        setToast({ text: `The ${ticker} ${mk === "replay" ? "replay " : ""}market is not set up yet.` });
+        setToast({ text: `The ${ticker} market is not set up yet.` });
       } else setOffline(true);
     }
   }, [mk, ticker]);
@@ -124,7 +118,7 @@ export function App() {
     setCloses([]);
     const load = () => api<Close[]>(`/api/closes?m=${mk}`).then(setCloses).catch(() => undefined);
     void load();
-    const id = setInterval(load, mk === "replay" ? 10_000 : 300_000);
+    const id = setInterval(load, 300_000);
     return () => clearInterval(id);
   }, [mk]);
   useEffect(() => {
@@ -234,7 +228,7 @@ export function App() {
           </div>
           <dl className="stats">
             <div className="stat"><dt title="The perp price on chain. The keeper moves it toward the index in steps.">Mark</dt><dd>{v(fmtVol(market?.mark ?? 0))}</dd></div>
-            <div className="stat"><dt>{mk === "replay" ? `${asset} price then` : `${asset} price (Pyth)`}</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "–"}</dd></div>
+            <div className="stat"><dt>{asset} price (Pyth)</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "–"}</dd></div>
             <div className="stat"><dt title="The total size of all open long positions">Open interest</dt><dd>{v(`${fmt2(market?.openInterest ?? 0)} units`)}</dd></div>
             <div className="stat">
               <dt title="Paid by the side most traders are on, to the maker desk that holds the other side">Funding / 8h</dt>
@@ -246,11 +240,7 @@ export function App() {
         <section className="pane chart-pane" aria-labelledby="chart-h">
           <div className="pane-h">
             <h2 id="chart-h">Index</h2>
-            {mk === "replay" && market?.priceTime ? (
-              <span className="note warn" aria-live="polite">Replay of {replayFmt.format(market.priceTime * 1000)} · one past hour every 10 s</span>
-            ) : (
-              <span className="note">Drag to move, scroll to zoom</span>
-            )}
+            <span className="note">Drag to move, scroll to zoom</span>
             <div className="seg" role="group" aria-label="Chart range">
               {(["24h", "7d", "30d"] as const).map((r) => (
                 <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
@@ -267,7 +257,7 @@ export function App() {
               ticker={ticker}
               asset={asset}
               position={chartPosition}
-              fills={mk === "replay" ? [] : fills}
+              fills={fills}
               owner={owner}
             />
           ) : (

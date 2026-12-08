@@ -171,15 +171,6 @@ export default function Landing() {
           </ol>
         </section>
 
-        <section className="replay frame" aria-labelledby="replay-h">
-          <div>
-            <p className="eyebrow">Replay</p>
-            <h2 id="replay-h">Trade the 4 December crash again.</h2>
-            <p className="body">SOL fell 19.7% in a day. The replay market runs those hours again, one past hour every 10 seconds, on the same engine.</p>
-          </div>
-          <a className="btn ghost lg" href="/app?m=replay">Open the replay</a>
-        </section>
-
         <section className="close">
           <p className="eyebrow caps">Live on Solana devnet</p>
           <h2>Your first trade needs two signatures and no SOL.</h2>

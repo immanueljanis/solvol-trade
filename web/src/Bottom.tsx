@@ -22,7 +22,7 @@ type Tab = "positions" | "trades" | "leaders" | "hourly" | "oracle" | "hedge" | 
 const TABS: [Tab, string][] = [["positions", "Positions"], ["trades", "Trades"], ["leaders", "Leaderboard"], ["hourly", "Hourly moves"], ["oracle", "Oracle"], ["hedge", "LP hedge"], ["method", "How the index works"]];
 const timeFmt = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
-const label = (m: Position["market"]) => `${MARKETS[m].ticker}${m === "replay" ? " replay" : ""}`;
+const label = (m: Position["market"]) => MARKETS[m].ticker;
 
 /** Every desk trade on this market, newest first, with the viewer's own trades marked. */
 function Trades({ fills, owner }: { fills: Fill[]; owner: string | null }) {
