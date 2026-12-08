@@ -193,9 +193,9 @@ export default function Landing() {
             <p>Gains when the token stays calmer than its index says. For the quiet weeks between events. Funding pays the less popular side.</p>
           </article>
           <article id="hedge">
-            <p className="eyebrow">03 / LP hedge</p>
-            <h3>{fmt2(hedgeUnits)} units long {ticker}.</h3>
-            <p>A $10,000 {asset}/USDC pool for 30 days at index {fmtVol(hedgeIndex)} hedges with {fmt2(hedgeUnits)} units, about {fmtUsd(hedgeUnits * (market?.mark || hedgeIndex))} USDC. N = I × V × T / 40,000.</p>
+            <p className="eyebrow">LP hedge</p>
+            <h3>Gains when your pool loses to big moves.</h3>
+            <p>A $10,000 {asset}/USDC pool loses more when {asset} moves a lot. For 30 days at index {fmtVol(hedgeIndex)}, {fmt2(hedgeUnits)} units long {ticker} (about {fmtUsd(hedgeUnits * (market?.mark || hedgeIndex))} USDC) offset that loss.</p>
           </article>
         </section>
 
