@@ -33,7 +33,7 @@ export function Hedge({ index, mark, imBps, onUse }: Props) {
         <strong className="num">{fmt2(units)}</strong>
         <span className="muted">units long VOL ≈ {fmtUsd(notional)} USDC, margin {fmtUsd((notional * imBps) / 1e4)} USDC</span>
       </div>
-      <div className="formula">N = I × V × T / 40,000 = {fmtVol(index)} × {fmtUsd(v)} × {fmt2(t)} / 40,000</div>
+      <div className="formula">N = I × V × T / 40,000 = {fmtVol(index)} × {fmtUsd(v)} × ({Number(days) || 0} / 365) / 40,000</div>
       <p style={{ fontSize: 13 }}>Estimate only. It assumes a constant-product pool and a small change in volatility over the horizon.</p>
       <button className="btn ghost" style={{ width: "auto", padding: "10px 16px" }} onClick={() => onUse(Math.round(notional * 100) / 100)} disabled={notional <= 0}>
         Use this size in the trade panel
