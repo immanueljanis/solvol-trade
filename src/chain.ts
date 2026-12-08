@@ -8,7 +8,7 @@ const KEY_DIR = path.resolve(process.env.KEY_DIR ?? "keys");
 
 /** Opens a connection at confirmed commitment and refuses every cluster but devnet (genesis hash check). */
 export async function devnet(): Promise<Connection> {
-  const conn = new Connection(RPC_URL, "confirmed");
+  const conn = new Connection(RPC_URL, { commitment: "confirmed", disableRetryOnRateLimit: true });
   await assertDevnet(conn);
   return conn;
 }
