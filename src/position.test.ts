@@ -38,6 +38,18 @@ test("a before one trade stale keeps the entry; an unknown entry stays unknown o
   assert.deepEqual(averageEntry([lost, fill("short", 5, 90)]), { qty: -2, entry: 90 });
 });
 
+test("a lost close and a re-open long after it start a new entry at the re-open price", () => {
+  const fills = [{ ...fill("long", 1, 100), before: 0, t: 1000 }, { ...fill("long", 1, 150), before: 0, t: 9000 }];
+  assert.deepEqual(averageEntry(fills), { qty: 1, entry: 150 });
+  assert.equal(fillEntry(1, fills, 9005), 150);
+});
+
+test("a short records a negative size before, and a stale one keeps the entry", () => {
+  const fills = [{ ...fill("short", 2, 120), before: 0, t: 0 }, { ...fill("short", 1, 90), before: 0, t: 20 }];
+  assert.deepEqual(averageEntry(fills), { qty: -3, entry: 110 });
+  assert.deepEqual(averageEntry([...fills, { ...fill("short", 3, 100, true), before: -3, t: 40 }]), { qty: 0, entry: 0 });
+});
+
 test("fillEntry gives the fill entry only when the fills match the chain's size", () => {
   assert.equal(fillEntry(-3, [fill("short", 4, 120), fill("short", 1, 110, true)], 60), 120);
   assert.equal(fillEntry(2, [fill("long", 1, 100)], 60), null);

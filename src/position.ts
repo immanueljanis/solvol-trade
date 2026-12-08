@@ -29,6 +29,8 @@ const SAME_QTY = 0.001;
 export type FillLike = { t: number; side: "long" | "short"; close: boolean; qty: number; price: number; before?: number };
 /** How long a chain read can lag the newest fill, in seconds: two account polls. */
 const LAG_S = 10;
+/** The longest gap between two fills in which the second one's `before` can be stale: the signing time plus RPC lag. */
+const STALE_S = 60;
 
 /**
  * The signed size and the average entry index of one owner's position on one market, from the owner's fills in time
@@ -36,17 +38,20 @@ const LAG_S = 10;
  * size; fills on the other side reduce it at the same entry, and the part past flat starts a new entry at its price.
  * When a fill's `before` differs from the size so far, a fill is missing from the record: the size takes `before`, and
  * the entry is unknown (null) until the position is flat or flips. A `before` equal to the size before the previous
- * fill is a chain read one trade stale, not a missing fill, so it changes nothing. The engine settles PnL into collateral whenever a
- * portfolio changes, so its own break-even moves to the mark; this entry stays where the trader got in.
+ * fill, within STALE_S seconds of it, is a chain read one trade stale, not a missing fill, so it changes nothing. The
+ * engine settles PnL into collateral whenever a portfolio changes, so its own break-even moves to the mark; this entry
+ * stays where the trader got in.
  */
 export function averageEntry(fills: FillLike[]): { qty: number; entry: number | null } {
   let qty = 0;
   let prev = 0;
+  let prevT = -Infinity;
   let entry: number | null = 0;
   for (const f of fills) {
     const b = f.before;
-    if (b !== undefined && Math.abs(b - qty) > SAME_QTY && Math.abs(b - prev) > SAME_QTY) [qty, entry] = [b, null];
-    prev = qty;
+    const stale = b !== undefined && Math.abs(b - prev) <= SAME_QTY && f.t - prevT <= STALE_S;
+    if (b !== undefined && Math.abs(b - qty) > SAME_QTY && !stale) [qty, entry] = [b, null];
+    [prev, prevT] = [qty, f.t];
     const d = (f.side === "long") !== f.close ? f.qty : -f.qty;
     if (Math.abs(qty) < DUST) entry = f.price;
     else if (Math.sign(d) === Math.sign(qty)) entry = entry === null ? null : (entry * Math.abs(qty) + f.price * Math.abs(d)) / (Math.abs(qty) + Math.abs(d));
