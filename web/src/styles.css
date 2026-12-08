@@ -97,10 +97,10 @@ aside { display: grid; gap: 16px; align-content: start; }
 .btn { width: 100%; border: 0; border-radius: 10px; padding: 12px 14px; font-weight: 600; cursor: pointer; background: var(--ink); color: var(--bg); transition: opacity 160ms var(--ease), transform 160ms var(--ease), background 160ms var(--ease); }
 .btn:hover:not(:disabled) { transform: translateY(-1px); }
 .btn:active:not(:disabled) { transform: translateY(0); }
-.btn:disabled { cursor: not-allowed; opacity: 0.45; }
 .btn.long { background: var(--red); color: oklch(0.1 0 0); }
 .btn.short { background: var(--calm); color: oklch(0.15 0 0); }
 .btn.ghost { background: none; color: var(--ink); border: 1px solid var(--line); }
+.btn:disabled { cursor: not-allowed; background: var(--raised); color: var(--muted); border-color: transparent; }
 .btn[aria-busy="true"] { opacity: 0.7; cursor: progress; }
 .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
