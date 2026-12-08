@@ -136,15 +136,17 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
     );
   }, [data, fills, owner]);
 
+  const entry = position && Math.round(position.entry * 10) / 10;
+  const liq = position?.liq && Math.round(position.liq * 10) / 10;
   useEffect(() => {
     const a = api.current;
     if (!a) return;
     for (const l of a.lines) a.area.removePriceLine(l);
     a.lines = [];
-    if (!position) return;
-    a.lines.push(a.area.createPriceLine({ price: position.entry, color: C.ink, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Entry" }));
-    if (position.liq) a.lines.push(a.area.createPriceLine({ price: position.liq, color: C.short, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "Liquidation" }));
-  }, [position]);
+    if (entry == null) return;
+    a.lines.push(a.area.createPriceLine({ price: entry, color: C.ink, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Entry" }));
+    if (liq) a.lines.push(a.area.createPriceLine({ price: liq, color: C.short, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "Liquidation" }));
+  }, [entry, liq]);
 
   useEffect(() => {
     const a = api.current;
