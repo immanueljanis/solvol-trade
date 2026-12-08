@@ -56,7 +56,8 @@ function readJson<T>(file: string): T | undefined {
 /**
  * Starts the push loop for one market and returns a getter for its state. Each tick reads a price, rolls the hourly
  * close when an hour has ended, computes the live index and moves the mark toward it by one clamped step with the
- * maker-inventory funding. The oracle is re-stamped when it is RESTAMP_SLOTS old even if the index did not change.
+ * maker-inventory funding when the mark moves MIN_PUSH_MOVE_E6 or more. The oracle is re-stamped when it is RESTAMP_SLOTS
+ * old even if the index did not change.
  */
 export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> {
   fs.mkdirSync(o.dataDir, { recursive: true });

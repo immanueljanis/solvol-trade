@@ -7,5 +7,5 @@ export const TRADE_MAX = 100n * UNIT;
 export const TRADE_MIN = UNIT / 10n;
 /** The keeper re-stamps the oracle when it is this many slots old (about 30 s). */
 export const RESTAMP_SLOTS = 75n;
-/** The keeper pushes a smaller mark move only with the re-stamp: 0.05 index points keeps the mark within 0.1% of the index and cuts pushes (5,000 lamports each) about tenfold. */
+/** The keeper pushes a smaller mark move only with the re-stamp. 0.05 index points is 0.1% of the mark at an index of 50, and less above it; a push costs 5,000 lamports. */
 export const MIN_PUSH_MOVE_E6 = 50_000n;

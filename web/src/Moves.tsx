@@ -44,7 +44,7 @@ export function HourlyMoves({ closes, now }: { closes: Close[]; now: number }) {
 /** The keeper's recent oracle pushes, newest first: the index it pushed and the mark that resulted. */
 export function OraclePushes({ history }: { history: HistoryPoint[] }) {
   const pushes = history.slice(-120).reverse();
-  if (!pushes.length) return <p className="empty">No oracle pushes yet. The keeper pushes the index to the market every few seconds.</p>;
+  if (!pushes.length) return <p className="empty">No oracle pushes yet. The keeper pushes the index when it moves 0.05 points or more, and at least every 30 seconds.</p>;
   return (
     <table className="table">
       <thead><tr><th>Time</th><th className="r">Index pushed</th><th className="r">Mark</th></tr></thead>
