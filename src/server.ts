@@ -252,7 +252,11 @@ async function withdrawTx(b: Record<string, unknown>) {
   return offer({ owner: owner.toBase58(), kind: "withdraw", amount, portfolio: portfolio.toBase58() }, await withdrawIxs(desk, owner, portfolio, amount));
 }
 
-/** Sends a transaction the desk built and the user signed, then records its effect. */
+/**
+ * Sends a transaction the desk built and the user signed, then records its effect. The pending entry is claimed before
+ * the send, so a second relay of the same transaction gets 400 and its effect is recorded once; a send that fails
+ * gives the entry back for a retry.
+ */
 async function relay(b: Record<string, unknown>) {
   const raw = Buffer.from(String(b.tx ?? ""), "base64");
   const tx = Transaction.from(raw);
@@ -260,9 +264,12 @@ async function relay(b: Record<string, unknown>) {
   const p = makerSig ? pending.get(makerSig) : undefined;
   if (!p || !tx.feePayer?.equals(maker.publicKey)) throw new HttpError(400, "unknown transaction");
   if (!tx.verifySignatures()) throw new HttpError(400, "missing or bad signature");
-  const signature = await conn.sendRawTransaction(raw);
-  const r = await conn.confirmTransaction({ signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight }, "confirmed");
   pending.delete(makerSig!);
+  const signature = await conn.sendRawTransaction(raw).catch((e: unknown) => {
+    pending.set(makerSig!, p);
+    throw e;
+  });
+  const r = await conn.confirmTransaction({ signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight }, "confirmed");
   if (r.value.err) throw new HttpError(422, "transaction failed", { signature });
   const a = (accounts[p.owner] ??= { portfolio: p.portfolio, deposited: "0", withdrawn: "0" });
   if (p.kind === "onboard") a.deposited = (BigInt(a.deposited) + p.amount).toString();
