@@ -85,12 +85,24 @@ export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> 
     state.live = toIndex(liveVariance(v, lc.c, price, Math.max((nowS - lc.t) / 3600, 1e-6)));
   }
 
+  /** Starts the index again from the bootstrap closes. A replay does this when its past time goes back. */
+  async function reset(): Promise<void> {
+    closes.splice(0, closes.length, ...(await o.bootstrap()));
+    fs.writeFileSync(closesFile, JSON.stringify(closes));
+    history.length = 0;
+    fs.writeFileSync(historyFile, "");
+    v = settle(closes);
+    state.settled = toIndex(v);
+    state.lastClose = closes[closes.length - 1];
+  }
+
   /** One push cycle. A failed price read keeps the last live index, so the oracle is still re-stamped. */
   async function tick(): Promise<void> {
     const t = await o.source().catch((e: Error) => {
       state.error = e.message.slice(0, 200);
       return undefined;
     });
+    if (t && t.nowS < closes[closes.length - 1].t) await reset();
     if (t) observe(t);
     const nowS = t?.nowS ?? Date.now() / 1000;
 
