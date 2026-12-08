@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { HOURS_PER_YEAR, encodeE6, liveVariance, settle, toIndex, type Close } from "./vol-index.js";
+import { HOURS_PER_YEAR, encodeE6, liveVariance, settle, settledPath, toIndex, type Close } from "./vol-index.js";
 
 const HOUR = 3600;
 
@@ -52,4 +52,13 @@ test("a gap of k hours counts as one return with k decays", () => {
 
 test("encode 61.25 vol points as 61250000", () => {
   assert.equal(encodeE6(61.25), 61_250_000n);
+});
+
+test("the settled path ends at the settled index and has one point per close after the seed", () => {
+  const r = 0.01;
+  const closes = path(Array.from({ length: 100 }, (_, i) => (i % 3 ? r : -2 * r)));
+  const p = settledPath(closes);
+  assert.equal(p.length, closes.length - 25);
+  assert.equal(p[p.length - 1].index, toIndex(settle(closes)));
+  assert.equal(p[0].t, closes[25].t);
 });
