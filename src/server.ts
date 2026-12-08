@@ -329,8 +329,11 @@ async function withdrawTx(b: Record<string, unknown>) {
  * Sends a transaction the desk built and the user signed, then records its effect. The pending entry is claimed before
  * the send, so a second relay of the same transaction gets 400 and the effect is recorded at most once; a send that
  * fails gives the entry back for a retry, except an expired one (409), which can never land. sendSigned sends again
- * while a lagging RPC node does not know the blockhash, and answers 409 when the blockhash expired. When the confirmation itself fails, the signature status decides: a
- * confirmed transaction is recorded, an unknown one is not. A fill records the mark read right after the confirmation.
+ * while a lagging RPC node does not know the blockhash, and answers 409 when the blockhash expired. When the
+ * confirmation itself fails, the signature status decides: a confirmed transaction is recorded, an unknown one is not.
+ * A fill joins the record as soon as the trade confirms, so an account read does not see the chain ahead of the record
+ * while the mark is read. It then takes the mark read right after the confirmation (the build mark if that read
+ * fails) before it is written to fills.jsonl.
  */
 async function relay(b: Record<string, unknown>) {
   const raw = Buffer.from(String(b.tx ?? ""), "base64");
@@ -360,10 +363,11 @@ async function relay(b: Record<string, unknown>) {
   snapshot = undefined;
   board = undefined;
   if (p.trade) {
+    const f: Fill = { t: Math.round(Date.now() / 1000), owner: p.owner, ...p.trade, signature };
+    fills.push(f);
     const key = markets[p.trade.market]?.key.toBase58();
     const mark = await chain().then((c) => (key ? c.markets.get(key)?.markPrice : undefined)).catch(() => undefined);
-    const f: Fill = { t: Math.round(Date.now() / 1000), owner: p.owner, ...p.trade, price: mark === undefined ? p.trade.price : Number(mark) / 1e6, signature };
-    fills.push(f);
+    if (mark !== undefined) f.price = Number(mark) / 1e6;
     fs.appendFileSync(fillsFile, JSON.stringify(f) + "\n");
   }
   return { signature };
