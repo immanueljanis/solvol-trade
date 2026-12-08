@@ -23,15 +23,16 @@ The system SHALL compute the settled index from Pyth SOL/USD hourly closes with 
 - **THEN** the result is the same settled index to 6 decimal places
 
 ### Requirement: Live index inside the hour
-The system SHALL compute a live index between hourly closes as λ × v_settled + (1 - λ) × r_partial², where r_partial is the log return from the last hourly close to the latest Pyth price.
+The system SHALL compute the live variance as one EWMA step over the elapsed part f of the current hour: λ^f × v_settled + (1 - λ^f) × r_partial² / f. Here r_partial is the log return from the last hourly close to the latest Pyth price.
 
-#### Scenario: Price moves inside the hour
-- **WHEN** the latest price moves away from the last hourly close
-- **THEN** the live index goes up from its value at the start of the hour
+#### Scenario: Large move inside the hour
+- **GIVEN** the settled index is 60
+- **WHEN** the price is 3% above the last close, 30 minutes into the hour
+- **THEN** the live index is 76.2 ± 0.1
 
 #### Scenario: Continuity at the hour boundary
-- **WHEN** an hour closes and the settled index updates
-- **THEN** the live index just before the close and the new settled index are the same value within 0.01 vol points, if the price did not change
+- **WHEN** an hour closes and the price does not move across the close
+- **THEN** the live index just before the close, the new settled index and the live index just after the close differ by less than 0.01 vol points
 
 ### Requirement: Bootstrap from history
 The system SHALL start the EWMA from at least 30 days of Pyth Benchmarks hourly closes. It SHALL set the first variance to the mean squared return of the first 24 hours.

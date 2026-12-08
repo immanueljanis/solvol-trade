@@ -57,7 +57,9 @@ We use `fetch` and no Pyth SDK. Thus no new packages for the index. The math liv
 ### D5. Index math
 
 - Hourly EWMA of squared log returns, λ = 2^(-1/24). Index = 100 × sqrt(v × 8760).
-- Live value inside the hour: λ × v_settled + (1 - λ) × r_partial². At the hour close, r_partial becomes the hourly return, so the live value and the new settled value are equal. Thus the mark has no jump at the hour boundary.
+- One rule for every interval Δ (in hours): v ← λ^Δ × v + (1 - λ^Δ) × r² / Δ. The settled value uses it with Δ = 1, or Δ = k across a gap of k hours.
+- Live value inside the hour: the same rule with Δ = f, the elapsed part of the hour. At f = 1 it equals the next settled value. At f → 0 it equals the current settled value. Thus the mark has no jump at the hour boundary.
+- Rejected: λ × v_settled + (1 - λ) × r_partial². It drops by a factor λ just after each close (about 1.4% of the index every hour), and a trader can trade that known drop.
 - The settled value uses only public hourly closes. Anyone can compute it again.
 
 ### D6. Market parameters
