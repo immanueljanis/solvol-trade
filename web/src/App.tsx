@@ -23,7 +23,7 @@ function explain(e: unknown): string {
     if (e.message === "maker limit") return `The maker can take only ${fmt2(max ?? 0)} more units on this side right now.`;
     if (e.message === "size") return `A trade must be between 0.1 and ${fmt2(max ?? 100)} units.`;
     if (e.message === "stale index") return "The index is not current right now. Try again in a few seconds.";
-    if (e.message === "signature too late") return `The transaction expired before it reached the chain. Try again, and sign within ${SIGN_MS / 1000} seconds.`;
+    if (e.message === "signature too late") return "The transaction expired before it reached the chain. Try again.";
     if (e.message === "rate limit") return "Too many transactions from this wallet in the last hour. Try again later.";
     if (e.message === "faucet: wait") return `You can get more test USDC at ${new Date(String(e.extra.next)).toLocaleTimeString()}.`;
     if (e.message.startsWith("the program would refuse")) return "The engine would refuse this. The usual cause is not enough free collateral.";
