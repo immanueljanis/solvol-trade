@@ -1,27 +1,32 @@
 import { useState } from "react";
-import type { AccountView, MarketView, Position } from "./api";
+import type { AccountView, Close, MarketView, Position } from "./api";
 import { fmt2, fmtSigned, fmtUsd, fmtVol } from "./format";
 import { Hedge } from "./Hedge";
+import { HourlyMoves, OraclePushes } from "./Moves";
 
 type Props = {
   connected: boolean;
   account: AccountView | null;
   market: MarketView | null;
+  closes: Close[];
+  now: number;
   busy: string | null;
   onClose: (p: Position, qty: number) => void;
   onUseHedge: (notional: number) => void;
 };
 
-/** The bottom panel: open positions with close buttons, the LP hedge calculator and the index method. */
-export function Bottom({ connected, account, market, busy, onClose, onUseHedge }: Props) {
-  const [tab, setTab] = useState<"positions" | "hedge" | "method">("positions");
+/** The bottom panel: open positions with close buttons, the hourly moves, the oracle pushes, the LP hedge calculator and the index method. */
+export function Bottom({ connected, account, market, closes, now, busy, onClose, onUseHedge }: Props) {
+  const [tab, setTab] = useState<"positions" | "hourly" | "oracle" | "hedge" | "method">("positions");
   const positions = account?.portfolio?.positions ?? [];
   const live = market?.index || 60;
 
   return (
     <section className="pane bottom" aria-label="Positions and tools">
-      <div className="tabs" role="tablist">
+      <div className="pane-h tabs" role="tablist" aria-label="Positions and tools">
         <button role="tab" aria-selected={tab === "positions"} onClick={() => setTab("positions")}>Positions{positions.length ? ` (${positions.length})` : ""}</button>
+        <button role="tab" aria-selected={tab === "hourly"} onClick={() => setTab("hourly")}>Hourly moves</button>
+        <button role="tab" aria-selected={tab === "oracle"} onClick={() => setTab("oracle")}>Oracle</button>
         <button role="tab" aria-selected={tab === "hedge"} onClick={() => setTab("hedge")}>LP hedge</button>
         <button role="tab" aria-selected={tab === "method"} onClick={() => setTab("method")}>How the index works</button>
       </div>
@@ -57,6 +62,8 @@ export function Bottom({ connected, account, market, busy, onClose, onUseHedge }
           ) : (
             <p className="empty">{connected ? "No open positions yet." : "Connect a wallet to see your positions."}</p>
           ))}
+        {tab === "hourly" && <HourlyMoves closes={closes} now={now} />}
+        {tab === "oracle" && <OraclePushes history={market?.history ?? []} />}
         {tab === "hedge" && (
           <div className="body">
             <Hedge index={live} mark={market?.mark || live} imBps={market?.params.imBps ?? 3500} onUse={onUseHedge} />
