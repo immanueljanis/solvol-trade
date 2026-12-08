@@ -174,7 +174,7 @@ export default function Landing() {
         <section className="replay frame" aria-labelledby="replay-h">
           <div>
             <p className="eyebrow">Replay</p>
-            <h2 id="replay-h">Trade the 3 December crash again.</h2>
+            <h2 id="replay-h">Trade the 4 December crash again.</h2>
             <p className="body">SOL fell 19.7% in a day. The replay market runs those hours again, one past hour every 10 seconds, on the same engine.</p>
           </div>
           <a className="btn ghost lg" href="/app?m=replay">Open the replay</a>
