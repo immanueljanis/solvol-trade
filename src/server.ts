@@ -228,7 +228,7 @@ async function accountView(q: URLSearchParams) {
   const { collateral, equity, free } = view;
   const mine = fills.filter((f) => f.owner === owner.toBase58());
   const positions = view.positions.map((x) => {
-    const entry = fillEntry(x.qty, mine.filter((f) => f.market === x.market));
+    const entry = fillEntry(x.qty, mine.filter((f) => f.market === x.market), Date.now() / 1000);
     return { ...x, entry, unrealized: entry === null ? x.unrealized : x.qty * (x.mark - entry) };
   });
   return {

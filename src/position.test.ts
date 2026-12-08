@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { ADL_ONE, SIDE } from "../vendor/percolator/constants.js";
 import { averageEntry, fillEntry, makerFunding, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 
-const fill = (side: "long" | "short", qty: number, price: number, close = false) => ({ side, qty, price, close });
+const fill = (side: "long" | "short", qty: number, price: number, close = false) => ({ t: 0, side, qty, price, close });
 
 test("average entry weights the opens on one side by size", () => {
   assert.deepEqual(averageEntry([fill("long", 2, 90), fill("long", 2, 100)]), { qty: 4, entry: 95 });
@@ -39,15 +39,17 @@ test("a before one trade stale keeps the entry; an unknown entry stays unknown o
 });
 
 test("fillEntry gives the fill entry only when the fills match the chain's size", () => {
-  assert.equal(fillEntry(-3, [fill("short", 4, 120), fill("short", 1, 110, true)]), 120);
-  assert.equal(fillEntry(2, [fill("long", 1, 100)]), null);
-  assert.equal(fillEntry(0.0005, [fill("long", 1, 100), fill("long", 1, 105, true)]), null);
-  assert.equal(fillEntry(3, [{ ...fill("long", 1, 100), before: 2 }]), null);
+  assert.equal(fillEntry(-3, [fill("short", 4, 120), fill("short", 1, 110, true)], 60), 120);
+  assert.equal(fillEntry(2, [fill("long", 1, 100)], 60), null);
+  assert.equal(fillEntry(0.0005, [fill("long", 1, 100), fill("long", 1, 105, true)], 60), null);
+  assert.equal(fillEntry(3, [{ ...fill("long", 1, 100), before: 2 }], 60), null);
 });
 
-test("fillEntry still matches when the chain read lags the newest fill", () => {
-  assert.equal(fillEntry(1, [fill("long", 1, 100), fill("long", 1, 110)]), 100);
-  assert.equal(fillEntry(2, [fill("long", 1, 100), fill("long", 1, 110)]), 105);
+test("fillEntry still matches when the chain read lags the newest fill, but only for 10 seconds after it", () => {
+  const two = [fill("long", 1, 100), { ...fill("long", 1, 110), t: 50 }];
+  assert.equal(fillEntry(1, two, 55), 100);
+  assert.equal(fillEntry(2, two, 55), 105);
+  assert.equal(fillEntry(1, two, 61), null);
 });
 
 const market = { adlLong: ADL_ONE, adlShort: ADL_ONE / 2n, kLong: 5_000_000n * 10_000n, kShort: -5_000_000n * 10_000n, abi: "v2" as const };

@@ -25,8 +25,10 @@ const DUST = 1e-6;
 /** A fill-based size within this many units of the chain's size is the same size. */
 const SAME_QTY = 0.001;
 
-/** One relayed trade. `before` is the owner's signed size on chain just before it; older fills lack it. */
-export type FillLike = { side: "long" | "short"; close: boolean; qty: number; price: number; before?: number };
+/** One relayed trade at unix second `t`. `before` is the owner's signed size on chain just before it; older fills lack it. */
+export type FillLike = { t: number; side: "long" | "short"; close: boolean; qty: number; price: number; before?: number };
+/** How long a chain read can lag the newest fill, in seconds: two account polls. */
+const LAG_S = 10;
 
 /**
  * The signed size and the average entry index of one owner's position on one market, from the owner's fills in time
@@ -57,11 +59,15 @@ export function averageEntry(fills: FillLike[]): { qty: number; entry: number | 
 
 /**
  * The entry index of an open position from the owner's fills on its market, or null when no entry is known. The fills
- * match when they add up to the chain's size. The fills without the newest one also match, because the chain read of a
- * poll can lag the record by one trade. Null tells the caller to keep the chain's PnL and show no entry.
+ * match when they add up to the chain's size. For LAG_S seconds after the newest fill, the fills without it also match,
+ * because the chain read of a poll can lag the record by one trade. Null tells the caller to keep the chain's PnL and
+ * show no entry.
  */
-export function fillEntry(chainQty: number, fills: FillLike[]): number | null {
-  for (const own of [averageEntry(fills), averageEntry(fills.slice(0, -1))]) if (own.qty !== 0 && Math.abs(own.qty - chainQty) <= SAME_QTY) return own.entry;
+export function fillEntry(chainQty: number, fills: FillLike[], now: number): number | null {
+  const lagging = (fills.at(-1)?.t ?? -Infinity) >= now - LAG_S;
+  for (const own of lagging ? [averageEntry(fills), averageEntry(fills.slice(0, -1))] : [averageEntry(fills)]) {
+    if (own.qty !== 0 && Math.abs(own.qty - chainQty) <= SAME_QTY) return own.entry;
+  }
   return null;
 }
 
