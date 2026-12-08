@@ -9,6 +9,7 @@ import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { loadManifest, type MarketName } from "./manifest.js";
 import { signedQty, unsettledPnl } from "./position.js";
 import { binanceCloses, pythTicks } from "./prices.js";
+import { replayTicks } from "./replay.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
 import { encodeE6 } from "./vol-index.js";
 import { SIDE } from "../vendor/percolator/constants.js";
@@ -54,6 +55,18 @@ const markets: Partial<Record<MarketName, { key: PublicKey; state: () => KeeperS
     }),
   },
 };
+if (m.markets.replay && m.replay) {
+  const w = m.replay;
+  const all = await binanceCloses(w.from - 30 * 86400, w.to);
+  const market = new PublicKey(m.markets.replay.market);
+  markets.replay = {
+    key: market,
+    state: await startKeeper({
+      name: "replay", conn, percolator: desk.percolator, market, makerPortfolio: desk.makerPortfolio, oracle: key("replay-keeper"), dataDir: DATA,
+      bootstrap: async () => all.filter((c) => c.t <= w.from), source: replayTicks(all.filter((c) => c.t >= w.from)),
+    }),
+  };
+}
 
 const accountsFile = path.join(DATA, "accounts.json");
 const accounts: Record<string, Account> = fs.existsSync(accountsFile) ? JSON.parse(fs.readFileSync(accountsFile, "utf8")) : {};
