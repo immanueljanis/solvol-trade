@@ -24,17 +24,25 @@ export function liveVariance(v: number, from: number, price: number, dt: number)
 }
 
 /**
- * The settled hourly variance after a run of closes in time order. The first variance is the mean squared
- * return of the first 24 returns; every later return is one EWMA step over the hours since the previous close.
+ * The settled index after each close, in time order. The first variance is the mean squared return of the first
+ * 24 returns; every later return is one EWMA step over the hours since the previous close. Points start at close 25.
  */
-export function settle(closes: Close[]): number {
+export function settledPath(closes: Close[]): { t: number; index: number; v: number }[] {
   if (closes.length < SEED_HOURS + 2) throw new Error(`settle: need at least ${SEED_HOURS + 2} closes, got ${closes.length}`);
   let sum = 0;
   for (let i = 1; i <= SEED_HOURS; i++) sum += Math.log(closes[i].c / closes[i - 1].c) ** 2;
   let v = sum / SEED_HOURS;
+  const out: { t: number; index: number; v: number }[] = [];
   for (let i = SEED_HOURS + 1; i < closes.length; i++) {
     const dt = Math.max(1, Math.round((closes[i].t - closes[i - 1].t) / HOUR_S));
     v = liveVariance(v, closes[i - 1].c, closes[i].c, dt);
+    out.push({ t: closes[i].t, index: toIndex(v), v });
   }
-  return v;
+  return out;
+}
+
+/** The settled hourly variance after a run of closes in time order (the last point of settledPath). */
+export function settle(closes: Close[]): number {
+  const p = settledPath(closes);
+  return p[p.length - 1].v;
 }
