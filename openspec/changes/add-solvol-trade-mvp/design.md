@@ -47,12 +47,15 @@ We copy `abi.ts`, `constants.ts`, `instructions.ts`, `parsers.ts`, `refresh.ts`,
 - The npm package named `percolator-cli` is a different project. Do not install it.
 - A GitHub dependency does not work: the package ships only `dist/`, which no install script builds.
 
-### D4. Index sources: Pyth over plain HTTPS
+### D4. Index sources: Pyth on-chain and Binance history
 
-- Live price: Hermes `GET /v2/updates/price/latest?ids[]=<SOL/USD feed id>&parsed=true`.
-- Hourly closes: Benchmarks `GET /v1/shims/tradingview/history?symbol=Crypto.SOL/USD&resolution=60`.
+- Live price: the Pyth SOL/USD price account on Solana mainnet, `7UVimffxr9ow1uXYxsr4LHAcV58mLzhmwaeKvJ1pjLiE` (owner `rec5EKMGg6MxZYaMdyBfgwp4d5rB9T1VQH5pJv5LtFJ`). We read it with `getAccountInfo` on a mainnet RPC. We sign nothing there. It updates every 20 to 60 s.
+- History for the bootstrap and the replay: Binance public market data, `GET https://data-api.binance.vision/api/v3/klines?symbol=SOLUSDT&interval=1h`, 1000 candles per request, no key.
+- After the start, the keeper takes one close per hour from Pyth and publishes the full close list in the API.
+- Rejected: Pyth Hermes and Benchmarks over HTTPS. On 2026-12-08 the price endpoints return 401 (Hermes) and 404 (Benchmarks history) without a key.
+- The USDT and USD prices differ by a few bps. One return at the join has this basis. Its square is about 1% of one hourly variance at 60 vol, so the effect on the index is negligible.
 
-We use `fetch` and no Pyth SDK. Thus no new packages for the index. The math lives in one pure module with a self-check test.
+We use `fetch` and no Pyth or Binance SDK. Thus no new packages for the index. The math lives in one pure module with a self-check test.
 
 ### D5. Index math
 
@@ -60,7 +63,7 @@ We use `fetch` and no Pyth SDK. Thus no new packages for the index. The math liv
 - One rule for every interval Δ (in hours): v ← λ^Δ × v + (1 - λ^Δ) × r² / Δ. The settled value uses it with Δ = 1, or Δ = k across a gap of k hours.
 - Live value inside the hour: the same rule with Δ = f, the elapsed part of the hour. At f = 1 it equals the next settled value. At f → 0 it equals the current settled value. Thus the mark has no jump at the hour boundary.
 - Rejected: λ × v_settled + (1 - λ) × r_partial². It drops by a factor λ just after each close (about 1.4% of the index every hour), and a trader can trade that known drop.
-- The settled value uses only public hourly closes. Anyone can compute it again.
+- The settled value uses only the published hourly closes. Anyone can compute it again.
 
 ### D6. Market parameters
 
