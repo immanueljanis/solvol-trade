@@ -194,7 +194,7 @@ export function App() {
           side: held.side,
           qty: Math.abs(held.qty),
           entry: held.entry,
-          pnl: held.unrealized,
+          pnl: held.entry === null ? null : held.unrealized,
           liq: liquidationIndex(held.side, account.portfolio.equity, Math.abs(held.qty), held.mark, market.params.mmBps / 1e4),
         }
       : null;

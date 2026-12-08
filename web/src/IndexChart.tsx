@@ -32,8 +32,8 @@ const ZONE = -new Date().getTimezoneOffset() * 60;
 const BARS: Record<Range, number> = { "24h": 25, "7d": 169, "30d": 721 };
 const hourFmt = new Intl.DateTimeFormat([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** The viewer's open position on this market: its entry index (null when unknown), its live PnL and its liquidation index. */
-export type ChartPosition = { side: "long" | "short"; qty: number; entry: number | null; pnl: number; liq: number | null };
+/** The viewer's open position on this market: its entry index and live PnL (both null when unknown) and its liquidation index. */
+export type ChartPosition = { side: "long" | "short"; qty: number; entry: number | null; pnl: number | null; liq: number | null };
 type Props = {
   closes: Close[]; live: number; price?: number; now: number; range: Range; wheel?: boolean; label?: string;
   ticker?: string; asset?: string; position?: ChartPosition | null; fills?: Fill[]; owner?: string | null;
@@ -211,8 +211,8 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
         )}
       </div>
       <div ref={box} className="chart-box" />
-      <div ref={tag} className={`pnl-tag ${position && position.pnl >= 0 ? "gain" : "loss"}`} hidden aria-hidden="true">
-        {position && <>You · {position.side === "long" ? "Long" : "Short"} {fmt2(position.qty)} · {fmtSigned(position.pnl)} USDC</>}
+      <div ref={tag} className={`pnl-tag ${position && position.pnl !== null && position.pnl < 0 ? "loss" : "gain"}`} hidden aria-hidden="true">
+        {position && <>You · {position.side === "long" ? "Long" : "Short"} {fmt2(position.qty)}{position.pnl !== null && <> · {fmtSigned(position.pnl)} USDC</>}</>}
       </div>
     </figure>
   );
