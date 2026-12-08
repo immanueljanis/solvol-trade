@@ -58,7 +58,7 @@ export function Seismograph({ closes, history, live, price, range, now }: Props)
 
   return (
     <figure className="drum" style={{ margin: 0 }} aria-label={`SOL-VOL over the last ${range}, now ${fmtVol(live)}`}>
-      <svg viewBox={`0 0 ${W} 340`} preserveAspectRatio="none" role="img" aria-hidden="true">
+      <svg className="trace" viewBox={`0 0 ${W} 340`} preserveAspectRatio="none" role="img" aria-hidden="true">
         {grid.map((g) => (
           <line key={g} x1={0} x2={W} y1={y(g)} y2={y(g)} stroke="var(--line-soft)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
         ))}
@@ -77,13 +77,10 @@ export function Seismograph({ closes, history, live, price, range, now }: Props)
       {ticks.map((t) => (
         <span key={t} className="time-label" style={{ left: `${(x(t) / W) * 100}%` }}>{label(t)}</span>
       ))}
-      <span className="needle-label" style={{ top: pct(y(live)), left: "100%" }}>
-        <svg width="8" height="8" viewBox="0 0 8 8" style={{ position: "absolute", right: -4, top: "50%", marginTop: -4, overflow: "visible" }} aria-hidden="true">
-          <circle cx="4" cy="4" r="4" fill="var(--red)" className="pulse" />
-          <circle cx="4" cy="4" r="4" fill="var(--red)" />
-        </svg>
-        {fmtVol(live)}
-      </span>
+      <svg className="needle" width="8" height="8" viewBox="0 0 8 8" style={{ top: pct(y(live)) }} aria-hidden="true">
+        <circle cx="4" cy="4" r="4" fill="var(--red)" className="pulse" />
+        <circle cx="4" cy="4" r="4" fill="var(--red)" />
+      </svg>
     </figure>
   );
 }

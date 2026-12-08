@@ -59,10 +59,10 @@ main { max-width: 1320px; margin: 0 auto; padding: 32px; display: grid; grid-tem
 .scale .band.on i { background: var(--red); }
 
 .drum { position: relative; margin-top: 28px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); }
-.drum svg { display: block; width: 100%; height: 340px; }
+.drum .trace { display: block; width: 100%; height: 340px; }
 .drum .grid-label { position: absolute; left: 0; transform: translateY(-50%); font: 400 11px/1 var(--mono); color: var(--muted); padding-right: 6px; background: var(--bg); }
 .drum .time-label { position: absolute; bottom: -22px; transform: translateX(-50%); font: 400 11px/1 var(--mono); color: var(--muted); white-space: nowrap; }
-.drum .needle-label { position: absolute; transform: translate(-100%, -50%); padding-right: 14px; font: 500 12px/1 var(--mono); color: var(--red); transition: top 600ms var(--ease); white-space: nowrap; }
+.drum .needle { position: absolute; right: -4px; margin-top: -4px; overflow: visible; transition: top 600ms var(--ease); }
 .drum-caption { display: flex; justify-content: space-between; gap: 16px; margin-top: 34px; font-size: 13px; color: var(--muted); flex-wrap: wrap; }
 
 .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1px; margin-top: 28px; background: var(--line-soft); border: 1px solid var(--line-soft); border-radius: 10px; overflow: hidden; }
