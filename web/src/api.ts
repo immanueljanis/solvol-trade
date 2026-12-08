@@ -31,7 +31,7 @@ export type AccountView = {
   portfolio: null | { address: string; capital: number; equity: number; free: number; initialMargin: number; maintenanceMargin: number; pnl: number; positions: Position[] };
 };
 
-/** One trade the desk relayed, at the mark when the desk built it. */
+/** One trade the desk relayed, at the mark read right after it confirmed. */
 export type Fill = { t: number; owner: string; market: Mk; side: "long" | "short"; close: boolean; qty: number; price: number; signature: string };
 /** One wallet on the leaderboard: PnL is equity plus withdrawals minus deposits. */
 export type LeaderRow = { owner: string; pnl: number; roi: number; equity: number; positions: { market: Mk; side: "long" | "short"; qty: number }[] };

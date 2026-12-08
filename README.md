@@ -101,6 +101,7 @@ API=https://solvol-trade.vercel.app pnpm exec tsx scripts/e2e.ts   # the same fl
 - The leaderboard and the trades feed know only the wallets and trades that went through this desk. The leaderboard counts PnL on every market, and it is play money: two wallets can trade against each other through the maker.
 - The desk refuses trades when the market's price feed has not answered for 120 seconds, although the keeper keeps the oracle re-stamped.
 - The liquidation line on the chart is an estimate for one position: it uses the equity of the whole account.
+- A position's entry is the average of its fills in `fills.jsonl`. A fill's price is the mark read right after the trade confirmed, so it can be one keeper step off the price the engine used. When the fills do not add up to the size on chain (a fill the desk did not record, an ADL), the terminal shows no entry and the PnL the engine has not settled yet, until the position is flat again.
 - The public devnet RPC answers 429 under load. The server retries 3 times, then answers 503 with "The devnet RPC is busy. Try again in a few seconds."
 
 ## License
