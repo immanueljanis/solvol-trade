@@ -276,7 +276,7 @@ async function tradeTx(b: Record<string, unknown>) {
   if (!close && userQty * sign < 0n) throw new HttpError(409, `close the ${side === "long" ? "short" : "long"} first`);
   const check = checkTrade({
     qty: close ? -sign * qty : sign * qty, makerNet: legQty(c.maker, mk.key, on), markAgeSlots: c.slot - on.lastOracleSlot,
-    mark: on.markPrice, target: encodeE6(mk.state().live), maxMoveBps: on.maxMoveBps,
+    feedAgeS: (Date.now() - (mk.state().tickAt ?? 0)) / 1000, mark: on.markPrice, target: encodeE6(mk.state().live), maxMoveBps: on.maxMoveBps,
   });
   if (!check.ok) throw new HttpError(409, check.reason, check.max === undefined ? {} : { max: Number(check.max) / 1e6 });
   rateLimit(owner.toBase58());

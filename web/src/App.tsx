@@ -22,7 +22,7 @@ function explain(e: unknown): string {
     const max = e.extra.max as number | undefined;
     if (e.message === "maker limit") return `The maker can take only ${fmt2(max ?? 0)} more units on this side right now.`;
     if (e.message === "size") return `A trade must be between 0.1 and ${fmt2(max ?? 100)} units.`;
-    if (e.message === "stale index") return "The index is moving to its new value. Try again in a few seconds.";
+    if (e.message === "stale index") return "The index is not current right now. Try again in a few seconds.";
     if (e.message === "rate limit") return "Too many transactions from this wallet in the last hour. Try again later.";
     if (e.message === "faucet: wait") return `You can get more test USDC at ${new Date(String(e.extra.next)).toLocaleTimeString()}.`;
     if (e.message.startsWith("the program would refuse")) return "The engine would refuse this. The usual cause is not enough free collateral.";

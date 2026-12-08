@@ -29,6 +29,8 @@ export type KeeperState = {
   lastClose: Close;
   mark?: number;
   lastPushSlot?: number;
+  /** Wall-clock ms of the last price read that worked. The keeper re-stamps a frozen index, so trades check this age. */
+  tickAt?: number;
   error?: string;
   history: HistoryPoint[];
   closes: Close[];
@@ -105,7 +107,10 @@ export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> 
       return undefined;
     });
     if (t && t.nowS < closes[closes.length - 1].t) await reset();
-    if (t) observe(t);
+    if (t) {
+      observe(t);
+      state.tickAt = Date.now();
+    }
     const nowS = t?.nowS ?? Date.now() / 1000;
 
     const { context, value: [mInfo, pInfo] } = await o.conn.getMultipleAccountsInfoAndContext([o.market, o.makerPortfolio], "confirmed");

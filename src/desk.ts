@@ -1,4 +1,5 @@
 import { MAKER_LIMIT, TRADE_MAX, TRADE_MIN } from "./limits.js";
+import { MAX_PRICE_AGE_S } from "./prices.js";
 
 /** The oldest oracle (in slots, about 60 s) at which the desk still signs. */
 export const MAX_MARK_AGE_SLOTS = 150n;
@@ -10,11 +11,11 @@ export type TradeCheck = { ok: true } | { ok: false; reason: "size" | "maker lim
  * the opposite. A trade that makes the maker's absolute net position larger than MAKER_LIMIT is refused with the
  * largest size it accepts in that direction; a trade that makes it smaller always passes this check.
  */
-export function checkTrade(a: { qty: bigint; makerNet: bigint; markAgeSlots: bigint; mark: bigint; target: bigint; maxMoveBps: bigint }): TradeCheck {
+export function checkTrade(a: { qty: bigint; makerNet: bigint; markAgeSlots: bigint; feedAgeS: number; mark: bigint; target: bigint; maxMoveBps: bigint }): TradeCheck {
   const size = a.qty < 0n ? -a.qty : a.qty;
   if (size < TRADE_MIN || size > TRADE_MAX) return { ok: false, reason: "size", max: TRADE_MAX };
   const gap = a.mark > a.target ? a.mark - a.target : a.target - a.mark;
-  if (a.markAgeSlots > MAX_MARK_AGE_SLOTS || gap * 10_000n > a.mark * a.maxMoveBps) return { ok: false, reason: "stale index" };
+  if (a.markAgeSlots > MAX_MARK_AGE_SLOTS || a.feedAgeS > MAX_PRICE_AGE_S || gap * 10_000n > a.mark * a.maxMoveBps) return { ok: false, reason: "stale index" };
   const before = a.makerNet < 0n ? -a.makerNet : a.makerNet;
   const afterNet = a.makerNet - a.qty;
   const after = afterNet < 0n ? -afterNet : afterNet;
