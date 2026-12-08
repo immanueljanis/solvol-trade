@@ -139,7 +139,6 @@ export default function Landing() {
 
         <section id="markets" className="segment" aria-labelledby="segment-h">
           <div className="segment-copy">
-            <p className="eyebrow caps">A new futures segment</p>
             <h2 id="segment-h">Trade the move, not the direction.</h2>
             <p className="body">Spot and perps pay when you call the direction. A VOL perp pays when you call the size of the move. One unit pays 1 USDC for each index point.</p>
           </div>
@@ -183,12 +182,12 @@ export default function Landing() {
 
         <section id="how" className="drench" aria-label="How it works">
           <article>
-            <p className="eyebrow">01 / Long VOL</p>
+            <p className="eyebrow">Long VOL</p>
             <h3>Gains when the token shakes.</h3>
             <p>Gains when the token moves more than its index says, up or down. For an unlock, a vote or a crash you see coming.</p>
           </article>
           <article>
-            <p className="eyebrow">02 / Short VOL</p>
+            <p className="eyebrow">Short VOL</p>
             <h3>Gains when the token is calm.</h3>
             <p>Gains when the token stays calmer than its index says. For the quiet weeks between events. Funding pays the less popular side.</p>
           </article>
@@ -201,7 +200,6 @@ export default function Landing() {
 
         <section id="index" className="index" aria-labelledby="index-h">
           <div className="index-copy">
-            <p className="eyebrow">The index</p>
             <h2 id="index-h">One number for how much a token moves.</h2>
             <p className="body">Hourly closes from Pyth go into an exponential average of squared moves, with a one-day half-life. The result is a yearly volatility in points: 60 means the token moves like an asset with 60% yearly volatility. Between closes the index moves with the live price.</p>
             <table className="payoff">
@@ -237,7 +235,6 @@ export default function Landing() {
         </section>
 
         <section className="close">
-          <p className="eyebrow caps">Live on Solana devnet</p>
           <h2>Your first trade needs two signatures and no SOL.</h2>
           <a className="btn primary lg" href="/app">Launch app</a>
         </section>
