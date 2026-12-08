@@ -18,6 +18,8 @@ type Props = {
   onUseHedge: (notional: number) => void;
 };
 
+/** Hover text when the desk's fills do not match the size on chain, so the entry is unknown. */
+const UNKNOWN_ENTRY = "The desk's record of this position is not complete, so its entry is unknown. PnL shows only the part the engine has not settled into your collateral yet.";
 type Tab = "positions" | "trades" | "leaders" | "hourly" | "oracle" | "hedge" | "method";
 const TABS: [Tab, string][] = [["positions", "Positions"], ["trades", "Trades"], ["leaders", "Leaderboard"], ["hourly", "Hourly moves"], ["oracle", "Oracle"], ["hedge", "LP hedge"], ["method", "How the index works"]];
 const timeFmt = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
@@ -119,9 +121,9 @@ export function Bottom({ connected, owner, fills, account, market, closes, now, 
                     <td className={p.side === "long" ? "up" : "down"}>{p.side === "long" ? "Long VOL" : "Short VOL"}</td>
                     <td className="r">{fmt2(Math.abs(p.qty))} units</td>
                     <td className="r">{fmtUsd(Math.abs(p.qty) * p.mark)} USDC</td>
-                    <td className="r">{p.entry === null ? "–" : fmtVol(p.entry)}</td>
+                    <td className="r" title={p.entry === null ? UNKNOWN_ENTRY : undefined}>{p.entry === null ? "–" : fmtVol(p.entry)}</td>
                     <td className="r">{fmtVol(p.mark)}</td>
-                    <td className={`r ${p.unrealized >= 0 ? "up" : "down"}`}>{fmtSigned(p.unrealized)} {p.unrealized >= 0 ? "gain" : "loss"}</td>
+                    <td className={`r ${p.unrealized >= 0 ? "up" : "down"}`} title={p.entry === null ? UNKNOWN_ENTRY : undefined}>{fmtSigned(p.unrealized)} {p.unrealized >= 0 ? "gain" : "loss"}</td>
                     <td>
                       <div className="acts">
                         <button className="btn ghost" disabled={busy !== null} aria-busy={busy === `close:${p.market}:half`} onClick={() => onClose(p, "half")}>{busy === `close:${p.market}:half` ? "Signing…" : "Close half"}</button>
