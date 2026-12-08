@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADL_ONE, SIDE } from "../vendor/percolator/constants.js";
-import { averageEntry, makerFunding, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
+import { averageEntry, fillEntry, makerFunding, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 
 const fill = (side: "long" | "short", qty: number, price: number, close = false) => ({ side, qty, price, close });
 
@@ -29,6 +29,18 @@ test("a fill whose size before differs from the record resyncs the size, with no
   assert.deepEqual(averageEntry([closeAll, { ...fill("long", 1, 100), before: 0 }]), { qty: 1, entry: 100 });
   assert.deepEqual(averageEntry([{ ...fill("long", 1, 100), before: 2 }]), { qty: 3, entry: null });
   assert.deepEqual(averageEntry([{ ...fill("long", 2, 90), before: 0 }, { ...fill("long", 2, 100), before: 2 }]), { qty: 4, entry: 95 });
+});
+
+test("fillEntry gives the fill entry only when the fills match the chain's size", () => {
+  assert.equal(fillEntry(-3, [fill("short", 4, 120), fill("short", 1, 110, true)]), 120);
+  assert.equal(fillEntry(2, [fill("long", 1, 100)]), null);
+  assert.equal(fillEntry(0.0005, [fill("long", 1, 100), fill("long", 1, 105, true)]), null);
+  assert.equal(fillEntry(3, [{ ...fill("long", 1, 100), before: 2 }]), null);
+});
+
+test("fillEntry still matches when the chain read lags the newest fill", () => {
+  assert.equal(fillEntry(1, [fill("long", 1, 100), fill("long", 1, 110)]), 100);
+  assert.equal(fillEntry(2, [fill("long", 1, 100), fill("long", 1, 110)]), 105);
 });
 
 const market = { adlLong: ADL_ONE, adlShort: ADL_ONE / 2n, kLong: 5_000_000n * 10_000n, kShort: -5_000_000n * 10_000n, abi: "v2" as const };

@@ -51,6 +51,16 @@ export function averageEntry(fills: FillLike[]): { qty: number; entry: number | 
   return { qty, entry };
 }
 
+/**
+ * The entry index of an open position from the owner's fills on its market, or null when no entry is known. The fills
+ * match when they add up to the chain's size. The fills without the newest one also match, because the chain read of a
+ * poll can lag the record by one trade. Null tells the caller to keep the chain's PnL and show no entry.
+ */
+export function fillEntry(chainQty: number, fills: FillLike[]): number | null {
+  for (const own of [averageEntry(fills), averageEntry(fills.slice(0, -1))]) if (own.qty !== 0 && Math.abs(own.qty - chainQty) <= SAME_QTY) return own.entry;
+  return null;
+}
+
 /** Funding for one oracle update: the side the maker is against pays cap × min(1, |net| / limit). Sign 0 = longs pay. */
 export function makerFunding(makerNet: bigint, limit: bigint, cap: bigint): { sign: 0 | 1; e6: bigint } {
   if (makerNet === 0n || cap <= 0n) return { sign: 0, e6: 0n };

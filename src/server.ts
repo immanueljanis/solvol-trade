@@ -8,7 +8,7 @@ import { HttpError, asHttpError } from "./http-error.js";
 import { startKeeper, type KeeperOptions, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { MARKET_SETUP, loadManifest, type MarketName } from "./manifest.js";
-import { SAME_QTY, averageEntry, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
+import { fillEntry, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 import { ASSETS, binanceCloses, liveTicks } from "./prices.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
 import { encodeE6 } from "./vol-index.js";
@@ -206,7 +206,7 @@ function portfolioView(p: Portfolio, c: Awaited<ReturnType<typeof chain>>) {
     const unrealized = unsettledPnl(on, leg) + leg.posPnl;
     open += unrealized;
     const mark = Number(on.markPrice) / 1e6;
-    positions.push({ market: name, side: leg.sideName, qty: Number(qty) / 1e6, mark, unrealized: Number(unrealized) / 1e6, entry: mark - Number(unrealized) / Number(qty) });
+    positions.push({ market: name, side: leg.sideName, qty: Number(qty) / 1e6, mark, unrealized: Number(unrealized) / 1e6 });
   }
   return { positions, ...portfolioTotals(p, open) };
 }
@@ -214,7 +214,8 @@ function portfolioView(p: Portfolio, c: Awaited<ReturnType<typeof chain>>) {
 /**
  * Account view: test USDC, collateral, equity, PnL since the first deposit and the open positions. A position's entry
  * and PnL come from the owner's own fills when the fills add up to the size on chain, so they stay at the trader's entry
- * when the engine settles PnL into collateral. Otherwise (fills from before the record, an ADL) they come from the chain.
+ * when the engine settles PnL into collateral. Otherwise (a fill missing from the record, an ADL) the entry is null and
+ * the PnL is the chain's: the part the engine has not settled into collateral yet.
  */
 async function accountView(q: URLSearchParams) {
   const owner = pk(q.get("owner"), "owner");
@@ -227,8 +228,8 @@ async function accountView(q: URLSearchParams) {
   const { collateral, equity, free } = view;
   const mine = fills.filter((f) => f.owner === owner.toBase58());
   const positions = view.positions.map((x) => {
-    const own = averageEntry(mine.filter((f) => f.market === x.market));
-    return own.entry === null || Math.abs(own.qty - x.qty) > SAME_QTY ? x : { ...x, entry: own.entry, unrealized: x.qty * (x.mark - own.entry) };
+    const entry = fillEntry(x.qty, mine.filter((f) => f.market === x.market));
+    return { ...x, entry, unrealized: entry === null ? x.unrealized : x.qty * (x.mark - entry) };
   });
   return {
     owner: owner.toBase58(), usdc,
