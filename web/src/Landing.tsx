@@ -7,6 +7,7 @@ import { Logo } from "./Logo";
 import "./landing.css";
 
 const REPO = "https://github.com/immanueljanis/solvol-trade";
+const STACK = ["Solana", "Devnet", "Pyth", "Percolator-lean", "Lightweight Charts"];
 const BANDS = [
   { name: "Calm", to: 50 },
   { name: "Normal", to: 80 },
@@ -47,30 +48,36 @@ export default function Landing() {
 
   return (
     <div className="landing">
-      <div className="beams" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-
-      <header className="l-nav">
-        <a className="brand" href="/"><Logo size={26} />SolVol</a>
+      <header className="l-nav frame">
+        <a className="l-brand" href="/"><Logo size={26} />SolVol</a>
         <nav aria-label="Sections">
           <a href="#how">How it works</a>
           <a href="#index">The index</a>
           <a href="#hedge">LP hedge</a>
+          <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
         </nav>
-        <a className="btn primary sm" href="/app">Launch app</a>
+        <a className="btn primary" href="/app">Launch app</a>
       </header>
 
       <main>
         <section className="hero">
-          <p className="badge"><i className="live-dot" />Live on Solana devnet · prices from Pyth</p>
-          <h1>Trade how much SOL&nbsp;moves.</h1>
-          <p className="lede">SOL-VOL is a perpetual future on the realized volatility of SOL. Go long when you expect big moves in either direction. Go short when you expect calm.</p>
-          <div className="ctas">
-            <a className="btn primary lg" href="/app">Launch app</a>
-            <a className="btn ghost lg" href="#index">How the index works</a>
+          <picture className="hero-art">
+            <source media="(max-width: 809.98px)" srcSet="/art/hero-phone.png" />
+            <source media="(max-width: 1199.98px)" srcSet="/art/hero-tablet.png" />
+            <img src="/art/hero-desktop.png" alt="A winged classical figure in blue halftone, leaning into the wind" width={1672} height={941} fetchPriority="high" />
+          </picture>
+          <div className="hero-copy">
+            <p className="eyebrow caps">SOL moves. Trade how much.</p>
+            <h1>A perp on how much SOL&nbsp;moves.</h1>
+            <p className="lede">SOL-VOL is a perpetual future on the realized volatility of SOL. Go long when you expect big moves in either direction. Go short when you expect calm. Live on Solana devnet, no SOL needed.</p>
+            <div className="ctas">
+              <a className="btn primary lg" href="/app">Launch app</a>
+              <a className="btn ghost lg" href="#how">How it works</a>
+            </div>
           </div>
         </section>
 
-        <section className="window" aria-label="The live SOL-VOL market">
+        <section className="window frame" aria-label="The live SOL-VOL market">
           <div className="window-head">
             <div className="mkt">
               <span className="mkt-icon" aria-hidden="true"><Logo /></span>
@@ -100,93 +107,92 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="built" aria-label="Built on">
-          <span>Built on</span>
+        <section className="stack" aria-labelledby="stack-h">
+          <p className="eyebrow caps">Built on the open Solana stack</p>
+          <h2 id="stack-h">From one Pyth price to a perp on a public engine.</h2>
           <ul>
-            <li>Solana</li>
-            <li>Pyth</li>
-            <li>percolator-lean</li>
-            <li>Lightweight Charts</li>
+            {STACK.map((s) => <li key={s} className="frame">{s}</li>)}
           </ul>
         </section>
 
-        <section id="how" className="how" aria-labelledby="how-h">
-          <h2 id="how-h">One number. Two ways to trade it.</h2>
-          <div className="bento">
-            <article className="b b-sides">
-              <h3>Long or short the shaking</h3>
-              <div className="sides-2">
-                <div>
-                  <p className="side-name up">Long VOL</p>
-                  <p>Gains when SOL moves more than the index says. For an unlock, a vote or a crash you see coming.</p>
-                </div>
-                <div>
-                  <p className="side-name down">Short VOL</p>
-                  <p>Gains when SOL stays calmer than the index says. For the quiet weeks between events.</p>
-                </div>
+        <section id="how" className="drench" aria-label="How it works">
+          <article>
+            <p className="eyebrow">01 / Long VOL</p>
+            <h3>Gains when SOL shakes.</h3>
+            <p>Gains when SOL moves more than the index says, up or down. For an unlock, a vote or a crash you see coming.</p>
+          </article>
+          <article>
+            <p className="eyebrow">02 / Short VOL</p>
+            <h3>Gains when SOL is calm.</h3>
+            <p>Gains when SOL stays calmer than the index says. For the quiet weeks between events. Funding pays the less popular side.</p>
+          </article>
+          <article id="hedge">
+            <p className="eyebrow">03 / LP hedge</p>
+            <h3>{fmt2(hedgeUnits)} units long VOL.</h3>
+            <p>A $10,000 SOL/USDC pool for 30 days at index {fmtVol(hedgeIndex)} hedges with {fmt2(hedgeUnits)} units, about {fmtUsd(hedgeUnits * (market?.mark || hedgeIndex))} USDC. N = I × V × T / 40,000.</p>
+          </article>
+        </section>
+
+        <section id="index" className="index" aria-labelledby="index-h">
+          <div className="index-copy">
+            <p className="eyebrow">The index</p>
+            <h2 id="index-h">One number for how much SOL moves.</h2>
+            <p className="body">Hourly SOL/USD closes from Pyth go into an exponential average of squared moves, with a one-day half-life. The result is a yearly volatility in points. Between closes the index moves with the live price.</p>
+            <table className="payoff">
+              <caption>One unit, index from 60 to 70, before fees and funding</caption>
+              <tbody>
+                <tr><th scope="row">Long VOL</th><td className="up">+10.00 USDC gain</td></tr>
+                <tr><th scope="row">Short VOL</th><td className="down">−10.00 USDC loss</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div className="index-figure frame">
+            <div className="formula">
+              v ← λ·v + (1 − λ)·r², λ = 2^(−1/24)<br />
+              SOL-VOL = 100 × √(8760 × v)
+            </div>
+            <div className="scale" role="img" aria-label={market ? `The index is ${fmtVol(live)}, in the ${band(live)} band` : "Index bands"}>
+              <div className="scale-track">
+                {BANDS.map((b, i) => <span key={b.name} style={{ flexGrow: b.to - (i ? BANDS[i - 1].to : 0) }}>{b.name}</span>)}
+                {market && <i className="scale-mark" style={{ left: `${marker}%` }}><b>{fmtVol(live)}</b></i>}
               </div>
-              <table className="payoff">
-                <caption>One unit, index from 60 to 70, before fees and funding</caption>
-                <tbody>
-                  <tr><th scope="row">Long VOL</th><td className="up">+10.00 USDC gain</td></tr>
-                  <tr><th scope="row">Short VOL</th><td className="down">−10.00 USDC loss</td></tr>
-                </tbody>
-              </table>
-            </article>
-
-            <article className="b b-steps">
-              <h3>Start with no SOL</h3>
-              <ol>
-                <li><b>Connect a devnet wallet.</b> Phantom or Solflare.</li>
-                <li><b>Get 1,000 test USDC.</b> The faucet is one click.</li>
-                <li><b>Deposit, then trade.</b> One signature each. The desk pays every fee.</li>
-              </ol>
-            </article>
-
-            <article className="b b-index" id="index">
-              <h3>The index</h3>
-              <p>Hourly SOL/USD closes from Pyth go into an exponential average of squared moves, with a one-day half-life. The result is a yearly volatility.</p>
-              <div className="formula">
-                v ← λ·v + (1 − λ)·r², λ = 2^(−1/24)<br />
-                SOL-VOL = 100 × √(8760 × v)
-              </div>
-              <div className="scale" role="img" aria-label={market ? `The index is ${fmtVol(live)}, in the ${band(live)} band` : "Index bands"}>
-                <div className="scale-track">
-                  {BANDS.map((b, i) => <span key={b.name} style={{ flexGrow: b.to - (i ? BANDS[i - 1].to : 0) }}>{b.name}</span>)}
-                  {market && <i className="scale-mark" style={{ left: `${marker}%` }}><b>{fmtVol(live)}</b></i>}
-                </div>
-              </div>
-            </article>
-
-            <article className="b b-hedge" id="hedge">
-              <h3>Hedge a liquidity pool</h3>
-              <p>A SOL/USDC pool loses value when SOL moves a lot. A long VOL position gains in the same case.</p>
-              <p className="hedge-line">
-                <span className="muted">$10,000 pool, 30 days, index {fmtVol(hedgeIndex)}</span>
-                <b>{fmt2(hedgeUnits)} units long VOL</b>
-                <span className="muted">≈ {fmtUsd(hedgeUnits * (market?.mark || hedgeIndex))} USDC</span>
-              </p>
-              <p className="muted small">N = I × V × T / 40,000. The app has the calculator.</p>
-            </article>
-
-            <article className="b b-replay">
-              <h3>Replay the crash</h3>
-              <p>The replay market runs the 3 to 4 December 2026 drop again, when SOL fell 19.7% in a day. One past hour passes every 10 seconds, on the same engine.</p>
-              <a className="link" href="/app?m=replay">Trade the replay</a>
-            </article>
+            </div>
           </div>
         </section>
 
+        <section className="steps" aria-labelledby="steps-h">
+          <p className="eyebrow caps">From wallet to position</p>
+          <h2 id="steps-h">Three steps</h2>
+          <p className="body">No devnet SOL needed. The desk pays every fee.</p>
+          <ol className="steps-card">
+            <li><h3>Step I</h3><p>Connect a devnet wallet, Phantom or Solflare.</p></li>
+            <li><h3>Step II</h3><p>Get 1,000 test USDC from the faucet and deposit it with one signature.</p></li>
+            <li><h3>Step III</h3><p>Open long or short VOL with one more signature. Close it any time.</p></li>
+          </ol>
+        </section>
+
+        <section className="replay frame" aria-labelledby="replay-h">
+          <div>
+            <p className="eyebrow">Replay</p>
+            <h2 id="replay-h">Trade the 3 December crash again.</h2>
+            <p className="body">SOL fell 19.7% in a day. The replay market runs those hours again, one past hour every 10 seconds, on the same engine.</p>
+          </div>
+          <a className="btn ghost lg" href="/app?m=replay">Open the replay</a>
+        </section>
+
         <section className="close">
+          <p className="eyebrow caps">Live on Solana devnet</p>
           <h2>Your first trade needs two signatures and no SOL.</h2>
           <a className="btn primary lg" href="/app">Launch app</a>
         </section>
       </main>
 
       <footer className="l-foot">
-        <span>Solana devnet only. Test USDC has no value. Not financial advice.</span>
+        <a className="l-brand" href="/"><Logo size={22} />SolVol</a>
+        <span className="muted">Solana devnet only. Test USDC has no value. Not financial advice.</span>
         <span className="spacer" />
-        <a href={REPO} target="_blank" rel="noreferrer">Source on GitHub</a>
+        <a href="/app">Trade</a>
+        <a href={REPO} target="_blank" rel="noreferrer">GitHub</a>
         <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>
       </footer>
     </div>
