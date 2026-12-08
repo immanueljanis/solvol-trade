@@ -32,8 +32,8 @@ const ZONE = -new Date().getTimezoneOffset() * 60;
 const BARS: Record<Range, number> = { "24h": 25, "7d": 169, "30d": 721 };
 const hourFmt = new Intl.DateTimeFormat([], { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false });
 
-/** The viewer's open position on this market: its entry (break-even) index, its live PnL and its liquidation index. */
-export type ChartPosition = { side: "long" | "short"; qty: number; entry: number; pnl: number; liq: number | null };
+/** The viewer's open position on this market: its entry index (null when unknown), its live PnL and its liquidation index. */
+export type ChartPosition = { side: "long" | "short"; qty: number; entry: number | null; pnl: number; liq: number | null };
 type Props = {
   closes: Close[]; live: number; price?: number; now: number; range: Range; wheel?: boolean; label?: string;
   ticker?: string; asset?: string; position?: ChartPosition | null; fills?: Fill[]; owner?: string | null;
@@ -143,15 +143,14 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
     );
   }, [data, fills, owner]);
 
-  const entry = position && Math.round(position.entry * 10) / 10;
+  const entry = position?.entry == null ? null : Math.round(position.entry * 10) / 10;
   const liq = position?.liq && Math.round(position.liq * 10) / 10;
   useEffect(() => {
     const a = api.current;
     if (!a) return;
     for (const l of a.lines) a.area.removePriceLine(l);
     a.lines = [];
-    if (entry == null) return;
-    a.lines.push(a.area.createPriceLine({ price: entry, color: C.ink, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Entry" }));
+    if (entry !== null) a.lines.push(a.area.createPriceLine({ price: entry, color: C.ink, lineWidth: 1, lineStyle: LineStyle.Dashed, axisLabelVisible: true, title: "Entry" }));
     if (liq) a.lines.push(a.area.createPriceLine({ price: liq, color: C.short, lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: "Liquidation" }));
   }, [entry, liq]);
 
