@@ -15,7 +15,7 @@ const HISTORY_KEEP_S = 7 * 86400;
 const TICK_MS = 2000;
 const PUSH_WAIT_MS = 6000;
 
-/** One price observation: the price and the time it stands for (real time live, past time in a replay). */
+/** One price observation: the price and the time it stands for. */
 export type Tick = { price: number; nowS: number };
 export type HistoryPoint = { t: number; slot: number; index: number; mark: number; fundingE6: number; fundingSign: 0 | 1 };
 
@@ -90,7 +90,7 @@ export async function startKeeper(o: KeeperOptions): Promise<() => KeeperState> 
     state.live = toIndex(liveVariance(v, lc.c, price, Math.max((nowS - lc.t) / 3600, 1e-6)));
   }
 
-  /** Starts the index again from the bootstrap closes. A replay does this when its past time goes back. */
+  /** Starts the index again from the bootstrap closes when the price time goes back before the last close. */
   async function reset(): Promise<void> {
     closes.splice(0, closes.length, ...(await o.bootstrap()));
     fs.writeFileSync(closesFile, JSON.stringify(closes));

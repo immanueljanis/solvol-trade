@@ -8,7 +8,7 @@ export type MovePoint = { t: number; value: number; signed: number; live: boolea
  * The two series of the index chart, one point per hour on the same times. `index` is the settled SOL-VOL after each
  * hourly close, then the live value at `now`. `moves` is the absolute SOL move of each hour in percent (the bar
  * height), with the signed move kept for the legend, then the live move of the current hour. Closes after `now` are
- * ignored, so a replay never shows its future. Fewer than 26 past closes give empty series.
+ * ignored. Fewer than 26 past closes give empty series.
  */
 export function chartData(closes: Close[], now: number, live: number, price?: number): { index: IndexPoint[]; moves: MovePoint[] } {
   const past = closes.filter((c) => c.t <= now);

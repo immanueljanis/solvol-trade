@@ -15,8 +15,7 @@ Live app: https://solvol-trade.vercel.app (landing) and https://solvol-trade.ver
 3. Deposit with one signature.
 4. Open long or short VOL with one more signature. Close it any time.
 5. Your position shows on the chart: an entry line, a liquidation line, a bubble on each of your trades and a live PnL tag. Move the payoff slider in the order form to see the PnL of an order at another index level.
-6. Select **JUP** or **JTO** to trade the volatility of those tokens. The **Trades** tab lists every desk trade on the market, and **Leaderboard** shows the top 50 wallets by PnL.
-7. Select **Replay** to trade the SOL crash of 4 December 2026 again (SOL fell 19.7% in 24 hours from 02:00 UTC). The replay market plays one past hour every 10 seconds on the same engine.
+6. Click the market name (SOL-VOL) to open the market list and switch to JUP-VOL or JTO-VOL. The **Trades** tab lists every desk trade on the market, and **Leaderboard** shows the top 50 wallets by PnL.
 
 ## The index
 
@@ -45,8 +44,8 @@ wallet ──► web app (web/) ──► desk API (src/server.ts) ──► bui
 ```
 
 - **Engine:** Anatoly Yakovenko's percolator-lean v2 program on devnet, `DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw`. The TypeScript client in `vendor/percolator/` is an unchanged copy (Apache-2.0, see `vendor/percolator/SOURCE.md`).
-- **Markets:** `live` (SOL-VOL), `jup` (JUP-VOL) and `jto` (JTO-VOL) follow the real indexes. `replay` plays 3 to 6 December 2026 again, with the drop in the middle. Addresses are in `deployments/devnet.json`.
-- **Prices:** live prices come only from the Pyth push accounts on Solana mainnet. These three feeds had an age under one minute when we measured them; BTC, ETH, WIF and BONK were hours or days old, so they are not markets here. Binance hourly klines give only the 30-day history at start and the replay window, because the Pyth history APIs need a key.
+- **Markets:** `live` (SOL-VOL), `jup` (JUP-VOL) and `jto` (JTO-VOL) follow the real indexes. Addresses are in `deployments/devnet.json`.
+- **Prices:** live prices come only from the Pyth push accounts on Solana mainnet. These three feeds had an age under one minute when we measured them; BTC, ETH, WIF and BONK were hours or days old, so they are not markets here. Binance hourly klines give only the 30-day history at start, because the Pyth history APIs need a key.
 - **Counterparty:** the desk maker takes the other side of each trade, up to a net 1,000 units on each market (`src/limits.ts`). Trades use the engine's bilateral trade with the maker as the other portfolio.
 - **Keeper:** one keeper per market reads the price every 2 seconds. It pushes the index as the oracle price, with the funding from the maker inventory, when the index moves 0.05 points or more, and re-stamps it when it is 75 slots old.
 - **Trades and leaderboard:** the desk records each trade it relays in `fills.jsonl` (`GET /api/fills?m=live`). `GET /api/leaderboard` reads every known portfolio and returns the top 50 by equity plus withdrawals minus deposits. A fill records the mark read right after the trade confirmed.
@@ -61,8 +60,6 @@ pnpm install
 pnpm exec tsx scripts/keys.ts            # makes the keys in keys/ when missing, then tops up every keeper from the maker
 pnpm exec tsx scripts/setup.ts live      # creates the test USDC mint, the dex, the maker portfolio and the live market
 pnpm exec tsx scripts/setup.ts jup       # creates the JUP-VOL market (and jto for JTO-VOL)
-pnpm exec tsx scripts/replay-window.ts   # finds the largest 24-hour SOL drop of the last 12 months and saves the window
-pnpm exec tsx scripts/setup.ts replay    # creates the replay market
 pnpm build                               # builds the web app into web/dist
 pnpm start                               # desk API, keepers and the web app on http://localhost:8787
 pnpm dev:web                             # web app with hot reload on http://localhost:5173 (sends /api to 8787)
@@ -76,7 +73,7 @@ Environment variables (all optional on a local run):
 | --- | --- | --- |
 | `SOLANA_RPC_URL` | Devnet RPC. Use a dedicated one on a host: the public RPC limits each IP. | `https://api.devnet.solana.com` |
 | `MAINNET_RPC_URL` | Mainnet RPC for the Pyth price accounts. | `https://api.mainnet-beta.solana.com` |
-| `DESK_KEYS` | JSON `{ "maker": [64 bytes], "keeper": [...], "replay-keeper": [...], "jup-keeper": [...], "jto-keeper": [...] }`. When set, the server reads the keys from it and does not use `keys/`. | not set |
+| `DESK_KEYS` | JSON `{ "maker": [64 bytes], "keeper": [...], "jup-keeper": [...], "jto-keeper": [...] }`. When set, the server reads the keys from it and does not use `keys/`. | not set |
 | `DATA_DIR` | Folder for `accounts.json`, `fills.jsonl`, the close cache and the oracle history. | `data` |
 | `PORT` | HTTP port. | `8787` |
 
@@ -100,7 +97,7 @@ API=https://solvol-trade.vercel.app pnpm exec tsx scripts/e2e.ts   # the same fl
 - The keeper is a trusted oracle: the server computes the index and pushes it with the keeper key.
 - `data/accounts.json` is the only map from a wallet to its portfolio account. Keep the volume when you redeploy.
 - The faucet gives 1,000 test USDC per wallet every 10 minutes. The desk builds at most 30 transactions per wallet per hour.
-- The leaderboard and the trades feed know only the wallets and trades that went through this desk. The leaderboard counts PnL on every market, Replay included, and it is play money: two wallets can trade against each other through the maker.
+- The leaderboard and the trades feed know only the wallets and trades that went through this desk. The leaderboard counts PnL on every market, and it is play money: two wallets can trade against each other through the maker.
 - The desk refuses trades when the market's price feed has not answered for 120 seconds, although the keeper keeps the oracle re-stamped.
 - The liquidation line on the chart is an estimate for one position: it uses the equity of the whole account.
 - The public devnet RPC answers 429 under load. The server retries 3 times, then answers 503 with "The devnet RPC is busy. Try again in a few seconds."

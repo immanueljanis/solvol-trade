@@ -8,7 +8,7 @@ const secFmt = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit",
 
 /**
  * The last 96 hourly closes up to `now`, newest first: SOL price, the signed move with a bar for its size, and the
- * settled index after that hour. Closes after `now` (the future of a replay) are not shown.
+ * settled index after that hour. Closes after `now` are not shown.
  */
 export function HourlyMoves({ closes, now }: { closes: Close[]; now: number }) {
   const rows = useMemo(() => {
