@@ -16,7 +16,11 @@ export type Manifest = {
   vault?: string;
   maker?: { owner: string; portfolio?: string };
   markets: Partial<Record<MarketName, MarketInfo>>;
+  replay?: ReplayWindow;
 };
+
+/** The fixed past window of the replay market: hour-end times in unix seconds and the 24-hour SOL drop inside it. */
+export type ReplayWindow = { from: number; to: number; dropFrom: number; drop: number };
 
 /** Reads the manifest, or returns an empty devnet manifest when the file does not exist. */
 export function loadManifest(): Manifest {
