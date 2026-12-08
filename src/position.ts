@@ -20,6 +20,29 @@ export function unsettledPnl(m: SideState, l: LegState & { entryK: bigint }): bi
   return -((l.rawBasis * (l.entryK - k) + d - 1n) / d);
 }
 
+/** Sizes under this many units count as flat, so float sums of fill sizes do not leave dust. */
+const DUST = 1e-6;
+
+/**
+ * The signed size and the average entry index of one owner's position on one market, from the owner's fills in time
+ * order. A close fill carries the side of the position it closes. Fills on the same side as the position average in by
+ * size; fills on the other side reduce it at the same entry, and the part past flat starts a new entry at its price.
+ * The engine settles PnL into collateral whenever a portfolio changes, so its own break-even moves to the mark; this
+ * entry stays where the trader got in.
+ */
+export function averageEntry(fills: { side: "long" | "short"; close: boolean; qty: number; price: number }[]): { qty: number; entry: number } {
+  let qty = 0;
+  let entry = 0;
+  for (const f of fills) {
+    const d = (f.side === "long") !== f.close ? f.qty : -f.qty;
+    if (Math.abs(qty) < DUST || Math.sign(d) === Math.sign(qty)) entry = (entry * Math.abs(qty) + f.price * Math.abs(d)) / (Math.abs(qty) + Math.abs(d));
+    else if (Math.abs(d) > Math.abs(qty) + DUST) entry = f.price;
+    qty += d;
+    if (Math.abs(qty) < DUST) qty = entry = 0;
+  }
+  return { qty, entry };
+}
+
 /** Funding for one oracle update: the side the maker is against pays cap × min(1, |net| / limit). Sign 0 = longs pay. */
 export function makerFunding(makerNet: bigint, limit: bigint, cap: bigint): { sign: 0 | 1; e6: bigint } {
   if (makerNet === 0n || cap <= 0n) return { sign: 0, e6: 0n };

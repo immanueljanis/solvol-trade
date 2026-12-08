@@ -8,7 +8,7 @@ import { HttpError, asHttpError } from "./http-error.js";
 import { startKeeper, type KeeperOptions, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { MARKET_SETUP, loadManifest, type MarketName } from "./manifest.js";
-import { portfolioTotals, signedQty, unsettledPnl } from "./position.js";
+import { averageEntry, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 import { ASSETS, binanceCloses, liveTicks } from "./prices.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
 import { encodeE6 } from "./vol-index.js";
@@ -203,12 +203,19 @@ function portfolioView(p: Portfolio, c: Awaited<ReturnType<typeof chain>>) {
     const unrealized = unsettledPnl(on, leg) + leg.posPnl;
     open += unrealized;
     const mark = Number(on.markPrice) / 1e6;
-    positions.push({ market: name, side: leg.sideName, qty: Number(qty) / 1e6, mark, unrealized: Number(unrealized) / 1e6, breakEven: mark - Number(unrealized) / Number(qty) });
+    positions.push({ market: name, side: leg.sideName, qty: Number(qty) / 1e6, mark, unrealized: Number(unrealized) / 1e6, entry: mark - Number(unrealized) / Number(qty) });
   }
   return { positions, ...portfolioTotals(p, open) };
 }
 
-/** Account view: test USDC, collateral, equity, PnL since the first deposit and the open positions. */
+/** A fill-based position within this many units of the chain's size is the same position. */
+const SAME_QTY = 0.001;
+
+/**
+ * Account view: test USDC, collateral, equity, PnL since the first deposit and the open positions. A position's entry
+ * and PnL come from the owner's own fills when the fills add up to the size on chain, so they stay at the trader's entry
+ * when the engine settles PnL into collateral. Otherwise (fills from before the record, an ADL) they come from the chain.
+ */
 async function accountView(q: URLSearchParams) {
   const owner = pk(q.get("owner"), "owner");
   const usdc = await conn.getTokenAccountBalance(userAta(desk, owner), "confirmed").then((b) => Number(b.value.uiAmount ?? 0)).catch(() => 0);
@@ -216,7 +223,13 @@ async function accountView(q: URLSearchParams) {
   if (!a) return { owner: owner.toBase58(), usdc, portfolio: null };
   const [info, c] = await Promise.all([conn.getAccountInfo(new PublicKey(a.portfolio), "confirmed"), chain()]);
   const p = parsePortfolio(info!.data as Buffer);
-  const { positions, collateral, equity, free } = portfolioView(p, c);
+  const view = portfolioView(p, c);
+  const { collateral, equity, free } = view;
+  const mine = fills.filter((f) => f.owner === owner.toBase58());
+  const positions = view.positions.map((x) => {
+    const own = averageEntry(mine.filter((f) => f.market === x.market));
+    return Math.abs(own.qty - x.qty) > SAME_QTY ? x : { ...x, entry: own.entry, unrealized: x.qty * (x.mark - own.entry) };
+  });
   return {
     owner: owner.toBase58(), usdc,
     portfolio: {

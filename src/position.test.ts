@@ -1,7 +1,27 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ADL_ONE, SIDE } from "../vendor/percolator/constants.js";
-import { makerFunding, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
+import { averageEntry, makerFunding, portfolioTotals, signedQty, unsettledPnl } from "./position.js";
+
+const fill = (side: "long" | "short", qty: number, price: number, close = false) => ({ side, qty, price, close });
+
+test("average entry weights the opens on one side by size", () => {
+  assert.deepEqual(averageEntry([fill("long", 2, 90), fill("long", 2, 100)]), { qty: 4, entry: 95 });
+});
+
+test("a partial close keeps the entry, and a full close makes the position flat", () => {
+  assert.deepEqual(averageEntry([fill("short", 4, 120), fill("short", 1, 110, true)]), { qty: -3, entry: 120 });
+  assert.deepEqual(averageEntry([fill("long", 4, 90), fill("long", 4, 99, true)]), { qty: 0, entry: 0 });
+});
+
+test("an open on the other side reduces first, then a flip starts a new entry at its price", () => {
+  assert.deepEqual(averageEntry([fill("long", 3, 90), fill("short", 1, 95)]), { qty: 2, entry: 90 });
+  assert.deepEqual(averageEntry([fill("long", 3, 90), fill("short", 5, 95)]), { qty: -2, entry: 95 });
+});
+
+test("a new open after a flat position does not mix with the old entry", () => {
+  assert.deepEqual(averageEntry([fill("long", 2, 80), fill("long", 2, 85, true), fill("long", 1, 100)]), { qty: 1, entry: 100 });
+});
 
 const market = { adlLong: ADL_ONE, adlShort: ADL_ONE / 2n, kLong: 5_000_000n * 10_000n, kShort: -5_000_000n * 10_000n, abi: "v2" as const };
 
