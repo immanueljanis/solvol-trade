@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { maxStep, nextPrice } from "./oracle.js";
+import { maxStep, nextPrice, shouldPush } from "./oracle.js";
 
 const MARK = 60_000_000n;
 
@@ -20,4 +20,11 @@ test("a large change is clamped in both directions", () => {
 
 test("an empty market takes the target at once", () => {
   assert.equal(nextPrice(MARK, 120_000_000n, 500n, 1n, true), 120_000_000n);
+});
+
+test("shouldPush skips a move under 0.05 index points until the oracle is RESTAMP_SLOTS old", () => {
+  assert.equal(shouldPush(96_000_000n, 96_040_000n, 10n), false);
+  assert.equal(shouldPush(96_000_000n, 96_050_000n, 10n), true);
+  assert.equal(shouldPush(96_000_000n, 95_950_000n, 10n), true);
+  assert.equal(shouldPush(96_000_000n, 96_000_000n, 75n), true);
 });
