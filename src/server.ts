@@ -7,9 +7,9 @@ import { checkTrade } from "./desk.js";
 import { HttpError, asHttpError } from "./http-error.js";
 import { startKeeper, type KeeperState } from "./keeper.js";
 import { MAKER_LIMIT, UNIT } from "./limits.js";
-import { loadManifest, type MarketName } from "./manifest.js";
+import { MARKET_SETUP, loadManifest, type MarketName } from "./manifest.js";
 import { portfolioTotals, signedQty, unsettledPnl } from "./position.js";
-import { binanceCloses, pythTicks } from "./prices.js";
+import { ASSETS, binanceCloses, liveTicks } from "./prices.js";
 import { replayTicks } from "./replay.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
 import { encodeE6 } from "./vol-index.js";
@@ -27,7 +27,12 @@ const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javas
 
 
 type Account = { portfolio: string; deposited: string; withdrawn: string };
-type Pending = { owner: string; kind: "onboard" | "trade" | "withdraw"; amount: bigint; portfolio: string; blockhash: string; lastValidBlockHeight: number; at: number };
+/** One user trade the desk relayed, at the mark when the desk built it. */
+type Fill = { t: number; owner: string; market: MarketName; side: "long" | "short"; close: boolean; qty: number; price: number; signature: string };
+type Pending = {
+  owner: string; kind: "onboard" | "trade" | "withdraw"; amount: bigint; portfolio: string; blockhash: string; lastValidBlockHeight: number; at: number;
+  trade?: Omit<Fill, "t" | "owner" | "signature">;
+};
 
 process.on("unhandledRejection", (e) => console.error(`${new Date().toISOString()} unhandled: ${(e as Error)?.message ?? e}`));
 const conn = await devnet();
@@ -42,15 +47,20 @@ const desk: Desk = {
 };
 fs.mkdirSync(DATA, { recursive: true });
 
-const markets: Partial<Record<MarketName, { key: PublicKey; state: () => KeeperState }>> = {
-  live: {
-    key: new PublicKey(m.markets.live!.market),
+const markets: Partial<Record<MarketName, { key: PublicKey; state: () => KeeperState }>> = {};
+for (const name of ["live", "btc", "jup"] as const) {
+  const info = m.markets[name];
+  if (!info) continue;
+  const { asset, oracleKey } = MARKET_SETUP[name];
+  const market = new PublicKey(info.market);
+  markets[name] = {
+    key: market,
     state: await startKeeper({
-      name: "live", conn, percolator: desk.percolator, market: new PublicKey(m.markets.live!.market), makerPortfolio: desk.makerPortfolio,
-      oracle: key("keeper"), dataDir: DATA, bootstrap: () => binanceCloses(Date.now() / 1000 - 30 * 86400), source: pythTicks(),
+      name, conn, percolator: desk.percolator, market, makerPortfolio: desk.makerPortfolio, oracle: key(oracleKey), dataDir: DATA,
+      bootstrap: () => binanceCloses(Date.now() / 1000 - 30 * 86400, undefined, ASSETS[asset].binance), source: liveTicks(asset),
     }),
-  },
-};
+  };
+}
 if (m.markets.replay && m.replay) {
   const w = m.replay;
   const all = await binanceCloses(w.from - 30 * 86400, w.to);
@@ -66,6 +76,8 @@ if (m.markets.replay && m.replay) {
 
 const accountsFile = path.join(DATA, "accounts.json");
 const accounts: Record<string, Account> = fs.existsSync(accountsFile) ? JSON.parse(fs.readFileSync(accountsFile, "utf8")) : {};
+const fillsFile = path.join(DATA, "fills.jsonl");
+const fills: Fill[] = fs.existsSync(fillsFile) ? fs.readFileSync(fillsFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Fill) : [];
 const pending = new Map<string, Pending>();
 const faucetAt = new Map<string, number>();
 const txTimes = new Map<string, number[]>();
@@ -169,14 +181,8 @@ async function marketView(q: URLSearchParams) {
   };
 }
 
-/** Account view: test USDC, collateral, equity, PnL since the first deposit and the open positions. */
-async function accountView(q: URLSearchParams) {
-  const owner = pk(q.get("owner"), "owner");
-  const usdc = await conn.getTokenAccountBalance(userAta(desk, owner), "confirmed").then((b) => Number(b.value.uiAmount ?? 0)).catch(() => 0);
-  const a = accounts[owner.toBase58()];
-  if (!a) return { owner: owner.toBase58(), usdc, portfolio: null };
-  const [info, c] = await Promise.all([conn.getAccountInfo(new PublicKey(a.portfolio), "confirmed"), chain()]);
-  const p = parsePortfolio(info!.data as Buffer);
+/** The open positions and the totals of one portfolio at the chain snapshot. */
+function portfolioView(p: Portfolio, c: Awaited<ReturnType<typeof chain>>) {
   const positions = [];
   let open = 0n;
   for (const [name, mk] of Object.entries(markets)) {
@@ -189,7 +195,18 @@ async function accountView(q: URLSearchParams) {
     const mark = Number(on.markPrice) / 1e6;
     positions.push({ market: name, side: leg.sideName, qty: Number(qty) / 1e6, mark, unrealized: Number(unrealized) / 1e6, breakEven: mark - Number(unrealized) / Number(qty) });
   }
-  const { collateral, equity, free } = portfolioTotals(p, open);
+  return { positions, ...portfolioTotals(p, open) };
+}
+
+/** Account view: test USDC, collateral, equity, PnL since the first deposit and the open positions. */
+async function accountView(q: URLSearchParams) {
+  const owner = pk(q.get("owner"), "owner");
+  const usdc = await conn.getTokenAccountBalance(userAta(desk, owner), "confirmed").then((b) => Number(b.value.uiAmount ?? 0)).catch(() => 0);
+  const a = accounts[owner.toBase58()];
+  if (!a) return { owner: owner.toBase58(), usdc, portfolio: null };
+  const [info, c] = await Promise.all([conn.getAccountInfo(new PublicKey(a.portfolio), "confirmed"), chain()]);
+  const p = parsePortfolio(info!.data as Buffer);
+  const { positions, collateral, equity, free } = portfolioView(p, c);
   return {
     owner: owner.toBase58(), usdc,
     portfolio: {
@@ -198,6 +215,29 @@ async function accountView(q: URLSearchParams) {
       pnl: Number(equity - BigInt(a.deposited) + BigInt(a.withdrawn)) / 1e6, positions,
     },
   };
+}
+
+let board: { at: number; rows: { owner: string; pnl: number; roi: number; equity: number; positions: { market: string; side: string; qty: number }[] }[] } | undefined;
+/** Every wallet with a deposit, ranked by PnL (equity plus withdrawals minus deposits), read at most once per 15 s. */
+async function leaderboard() {
+  if (board && Date.now() - board.at < 15_000) return board.rows;
+  const entries = Object.entries(accounts).filter(([, a]) => BigInt(a.deposited) > 0n);
+  const c = await chain();
+  const rows: NonNullable<typeof board>["rows"] = [];
+  for (let i = 0; i < entries.length; i += 100) {
+    const batch = entries.slice(i, i + 100);
+    const infos = await conn.getMultipleAccountsInfo(batch.map(([, a]) => new PublicKey(a.portfolio)), "confirmed");
+    batch.forEach(([owner, a], j) => {
+      if (!infos[j]) return;
+      const v = portfolioView(parsePortfolio(infos[j]!.data as Buffer), c);
+      const deposited = Number(a.deposited) / 1e6;
+      const pnl = Number(v.equity) / 1e6 + Number(a.withdrawn) / 1e6 - deposited;
+      rows.push({ owner, pnl, roi: pnl / deposited, equity: Number(v.equity) / 1e6, positions: v.positions.map((x) => ({ market: x.market, side: x.side, qty: x.qty })) });
+    });
+  }
+  rows.sort((x, y) => y.pnl - x.pnl);
+  board = { at: Date.now(), rows: rows.slice(0, 50) };
+  return board.rows;
 }
 
 /** Mints 1,000 test USDC to the owner, at most once per FAUCET_GAP_MS. */
@@ -240,7 +280,8 @@ async function tradeTx(b: Record<string, unknown>) {
   });
   if (!check.ok) throw new HttpError(409, check.reason, check.max === undefined ? {} : { max: Number(check.max) / 1e6 });
   rateLimit(owner.toBase58());
-  return offer({ owner: owner.toBase58(), kind: "trade", amount: 0n, portfolio: portfolio.toBase58() }, await tradeIxs(desk, { market: mk.key, owner, portfolio, side, close, qty }));
+  const trade = { market: mk.name, side, close, qty: Number(qty) / 1e6, price: Number(on.markPrice) / 1e6 } as const;
+  return offer({ owner: owner.toBase58(), kind: "trade", amount: 0n, portfolio: portfolio.toBase58(), trade }, await tradeIxs(desk, { market: mk.key, owner, portfolio, side, close, qty }));
 }
 
 /** The withdraw transaction. */
@@ -275,7 +316,13 @@ async function relay(b: Record<string, unknown>) {
   if (p.kind === "onboard") a.deposited = (BigInt(a.deposited) + p.amount).toString();
   if (p.kind === "withdraw") a.withdrawn = (BigInt(a.withdrawn) + p.amount).toString();
   fs.writeFileSync(accountsFile, JSON.stringify(accounts, null, 1));
+  if (p.trade) {
+    const f: Fill = { t: Math.round(Date.now() / 1000), owner: p.owner, ...p.trade, signature };
+    fills.push(f);
+    fs.appendFileSync(fillsFile, JSON.stringify(f) + "\n");
+  }
   snapshot = undefined;
+  board = undefined;
   return { signature };
 }
 
@@ -309,6 +356,8 @@ const routes: Record<string, (q: URLSearchParams, req: http.IncomingMessage) => 
   "GET /api/market": (q) => marketView(q),
   "GET /api/closes": async (q) => marketOf(q.get("m")).state().closes,
   "GET /api/account": (q) => accountView(q),
+  "GET /api/fills": async (q) => fills.filter((f) => f.market === marketOf(q.get("m")).name).slice(-200),
+  "GET /api/leaderboard": () => leaderboard(),
   "POST /api/faucet": async (_q, req) => faucet(await readBody(req)),
   "POST /api/tx/onboard": async (_q, req) => onboard(await readBody(req)),
   "POST /api/tx/trade": async (_q, req) => tradeTx(await readBody(req)),
