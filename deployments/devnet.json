@@ -1,0 +1,11 @@
+{
+  "cluster": "devnet",
+  "percolator": "DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw",
+  "markets": {},
+  "replay": {
+    "from": 1796263200,
+    "to": 1796522400,
+    "dropFrom": 1796349600,
+    "drop": 0.1972323379461035
+  }
+}
