@@ -10,7 +10,7 @@ const BASE = process.env.API ?? "http://localhost:8787";
 const wallet = Keypair.generate();
 const owner = wallet.publicKey.toBase58();
 
-type Account = { usdc: number; portfolio: null | { capital: number; free: number; positions: { market: string; side: string; qty: number }[] } };
+type Account = { usdc: number; portfolio: null | { capital: number; equity: number; free: number; positions: { market: string; side: string; qty: number }[] } };
 
 /** Calls the API and returns its JSON, or throws with the server's error. */
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -35,7 +35,7 @@ async function until(label: string, ok: (a: Account) => boolean): Promise<Accoun
   for (;;) {
     const a = await call<Account>(`/api/account?owner=${owner}`);
     if (ok(a)) {
-      console.log(`ok: ${label}`, JSON.stringify({ usdc: a.usdc, capital: a.portfolio?.capital, free: a.portfolio?.free, positions: a.portfolio?.positions }));
+      console.log(`ok: ${label}`, JSON.stringify({ usdc: a.usdc, capital: a.portfolio?.capital, equity: a.portfolio?.equity, free: a.portfolio?.free, positions: a.portfolio?.positions }));
       return a;
     }
     if (Date.now() > end) throw new Error(`timeout: ${label} ${JSON.stringify(a)}`);
@@ -49,7 +49,7 @@ await until("faucet credited", (a) => a.usdc >= 1000);
 await signed("/api/tx/onboard", { amount: 500 });
 await until("deposit in the portfolio", (a) => (a.portfolio?.capital ?? 0) >= 500);
 await signed("/api/tx/trade", { m: "live", side: "short", close: false, qty: 1 });
-await until("1 unit short open", (a) => !!a.portfolio?.positions.some((p) => p.market === "live" && p.side === "short" && Math.abs(Math.abs(p.qty) - 1) < 1e-6));
+await until("1 unit short open, equity near the deposit", (a) => (a.portfolio?.equity ?? 0) > 495 && !!a.portfolio?.positions.some((p) => p.market === "live" && p.side === "short" && Math.abs(Math.abs(p.qty) - 1) < 1e-6));
 await signed("/api/tx/trade", { m: "live", side: "short", close: true, qty: 1 });
 const closed = await until("position closed", (a) => a.portfolio?.positions.length === 0);
 const amount = Math.floor(closed.portfolio!.free);
