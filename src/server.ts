@@ -341,14 +341,16 @@ async function relay(b: Record<string, unknown>) {
   const a = (accounts[p.owner] ??= { portfolio: p.portfolio, deposited: "0", withdrawn: "0" });
   if (p.kind === "onboard") a.deposited = (BigInt(a.deposited) + p.amount).toString();
   if (p.kind === "withdraw") a.withdrawn = (BigInt(a.withdrawn) + p.amount).toString();
-  fs.writeFileSync(accountsFile, JSON.stringify(accounts, null, 1));
+  if (p.kind !== "trade") saveAccounts();
+  snapshot = undefined;
+  board = undefined;
   if (p.trade) {
-    const f: Fill = { t: Math.round(Date.now() / 1000), owner: p.owner, ...p.trade, signature };
+    const key = markets[p.trade.market]?.key.toBase58();
+    const mark = await chain().then((c) => (key ? c.markets.get(key)?.markPrice : undefined)).catch(() => undefined);
+    const f: Fill = { t: Math.round(Date.now() / 1000), owner: p.owner, ...p.trade, price: mark === undefined ? p.trade.price : Number(mark) / 1e6, signature };
     fills.push(f);
     fs.appendFileSync(fillsFile, JSON.stringify(f) + "\n");
   }
-  snapshot = undefined;
-  board = undefined;
   return { signature };
 }
 
