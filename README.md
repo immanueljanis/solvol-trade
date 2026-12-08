@@ -1,10 +1,11 @@
 # SolVol Trade
 
-A perpetual future on how much SOL moves. SOL-VOL is a realized-volatility index for SOL/USD, and SolVol Trade lets you go long or short that index on Solana devnet. JUP-VOL and JTO-VOL do the same for Jupiter and Jito, on the same engine.
+Volatility futures on Solana. SolVol Trade opens a new futures segment: perpetuals on realized volatility. Each market follows how much one token moves: SOL-VOL, JUP-VOL and JTO-VOL today, on Solana devnet. Spot pays when the price goes up, a perp pays when you call the direction, and a VOL perp pays when you call the size of the move.
 
-- Long VOL gains when SOL moves more than the index says, up or down.
-- Short VOL gains when SOL stays calmer than the index says.
-- An LP in a SOL/USDC pool can hedge its exposure to large moves with long VOL.
+- Long VOL gains when the token moves more than its index says, up or down.
+- Short VOL gains when the token stays calmer than its index says.
+- An LP in a token/USDC pool can hedge its exposure to large moves with long VOL.
+- A token gets a market when its Pyth price on Solana is less than one minute old.
 
 Live app: https://solvol-trade.vercel.app (landing) and https://solvol-trade.vercel.app/app (trade). Devnet only. Test USDC has no value.
 
