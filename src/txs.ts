@@ -53,15 +53,18 @@ export async function onboardIxs(d: Desk, owner: PublicKey, amount: bigint, exis
 
 /**
  * A bilateral trade between the user and the maker on one market, with every open leg refreshed in the same slot.
- * side is the user's side; mode OPEN adds to it and mode CLOSE reduces it.
+ * side is the user's side; open adds to it and close reduces it. The user buys when it opens a long or closes a short.
+ * Mode NETTED lets each portfolio net the fill against what it already holds: modes OPEN and CLOSE need both sides to
+ * add (or both to reduce), so they fail with invalidSide whenever the maker's inventory is on the other side.
  */
 export async function tradeIxs(d: Desk, a: { market: PublicKey; owner: PublicKey; portfolio: PublicKey; side: "long" | "short"; close: boolean; qty: bigint }): Promise<TransactionInstruction[]> {
   const user = { pfl: a.portfolio, owner: a.owner };
   const maker = { pfl: d.makerPortfolio, owner: d.maker.publicKey };
-  const [long, short] = a.side === "long" ? [user, maker] : [maker, user];
+  const userBuys = (a.side === "long") !== a.close;
+  const [buyer, seller] = userBuys ? [user, maker] : [maker, user];
   const ix = trade(d.percolator, {
-    dex: d.vault.dex, market: a.market, longPortfolio: long.pfl, longOwner: long.owner, shortPortfolio: short.pfl, shortOwner: short.owner,
-    mode: a.close ? TRADE_MODE.CLOSE : TRADE_MODE.OPEN, qty: a.qty,
+    dex: d.vault.dex, market: a.market, longPortfolio: buyer.pfl, longOwner: buyer.owner, shortPortfolio: seller.pfl, shortOwner: seller.owner,
+    mode: TRADE_MODE.NETTED, qty: a.qty,
   });
   return (await withLegRefresh(d.conn, [ix], { percolator: d.percolator })).instructions;
 }
