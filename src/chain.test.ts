@@ -1,7 +1,49 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@solana/web3.js";
-import { key, retry429 } from "./chain.js";
+import { key, retry429, sendSigned } from "./chain.js";
+import { HttpError } from "./http-error.js";
+
+/** A fake connection whose sends fail with the given messages in order, then succeed, at the given block height. */
+function rpc(failures: string[], height: number) {
+  let sends = 0;
+  return {
+    conn: {
+      sendRawTransaction: async () => {
+        const f = failures[sends++];
+        if (f) throw new Error(f);
+        return "sig";
+      },
+      getBlockHeight: async () => height,
+    },
+    sends: () => sends,
+  };
+}
+const raw = Buffer.from([1]);
+
+test("sendSigned sends again while a lagging node does not know the blockhash", async () => {
+  const r = rpc(["Transaction simulation failed: Blockhash not found", "Blockhash not found"], 100);
+  assert.equal(await sendSigned(r.conn, raw, 200, 4, 1), "sig");
+  assert.equal(r.sends(), 3);
+});
+
+test("sendSigned stops with 409 when the blockhash is past its last valid height", async () => {
+  const r = rpc(["Blockhash not found"], 201);
+  await assert.rejects(sendSigned(r.conn, raw, 200, 4, 1), (e) => e instanceof HttpError && e.status === 409 && e.message === "signature too late");
+  assert.equal(r.sends(), 1);
+});
+
+test("sendSigned gives up after the last try and throws the RPC error", async () => {
+  const r = rpc(Array(4).fill("Blockhash not found"), 100);
+  await assert.rejects(sendSigned(r.conn, raw, 200, 4, 1), /Blockhash not found/);
+  assert.equal(r.sends(), 4);
+});
+
+test("sendSigned throws any other send error at once", async () => {
+  const r = rpc(["custom program error: 0x1"], 100);
+  await assert.rejects(sendSigned(r.conn, raw, 200, 4, 1), /0x1/);
+  assert.equal(r.sends(), 1);
+});
 
 /** A fake fetch that answers with the given statuses in order and counts its calls. */
 function fake(statuses: number[]) {

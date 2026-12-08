@@ -2,6 +2,7 @@ import { ComputeBudgetProgram, Connection, Keypair, Transaction, sendAndConfirmT
 import fs from "node:fs";
 import path from "node:path";
 import { assertDevnet } from "../vendor/percolator/cluster.js";
+import { HttpError } from "./http-error.js";
 
 export const RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 const KEY_DIR = path.resolve(process.env.KEY_DIR ?? "keys");
@@ -54,6 +55,29 @@ export function key(name: string, env = process.env.DESK_KEYS): Keypair {
 export function send(conn: Connection, payer: Keypair, ixs: TransactionInstruction[], signers: Keypair[] = [], units = 800_000): Promise<string> {
   const tx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units }), ...ixs);
   return sendAndConfirmTransaction(conn, tx, [payer, ...signers], { commitment: "confirmed" });
+}
+
+/** The preflight error when the simulating RPC node does not know the blockhash: it lags, or the blockhash expired. */
+const BLOCKHASH_NOT_FOUND = /blockhash not found/i;
+
+/**
+ * Sends a transaction the user signed. A load-balanced RPC can run the preflight on a node that lags the node that gave
+ * the blockhash; that "Blockhash not found" is sent again, up to `tries` sends `gapMs` apart. When the block height is
+ * past `lastValidBlockHeight`, the blockhash expired and no retry can land it: 409 "signature too late" tells the
+ * client to build and sign a new one. Sending the same signed bytes again is safe: the cluster keeps one transaction
+ * per signature.
+ */
+export async function sendSigned(conn: Pick<Connection, "sendRawTransaction" | "getBlockHeight">, raw: Buffer, lastValidBlockHeight: number, tries = 4, gapMs = 1000): Promise<string> {
+  for (let i = 1; ; i++) {
+    try {
+      return await conn.sendRawTransaction(raw);
+    } catch (e) {
+      if (!BLOCKHASH_NOT_FOUND.test(e instanceof Error ? e.message : String(e))) throw e;
+      if ((await conn.getBlockHeight("confirmed")) > lastValidBlockHeight) throw new HttpError(409, "signature too late");
+      if (i >= tries) throw e;
+      await new Promise((r) => setTimeout(r, gapMs));
+    }
+  }
 }
 
 /**

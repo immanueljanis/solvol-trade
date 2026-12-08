@@ -2,7 +2,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { Keypair, PublicKey, Transaction, VersionedTransaction, type TransactionInstruction } from "@solana/web3.js";
-import { devnet, key, send } from "./chain.js";
+import { devnet, key, send, sendSigned } from "./chain.js";
 import { checkTrade } from "./desk.js";
 import { HttpError, asHttpError } from "./http-error.js";
 import { startKeeper, type KeeperOptions, type KeeperState } from "./keeper.js";
@@ -306,7 +306,8 @@ async function withdrawTx(b: Record<string, unknown>) {
 /**
  * Sends a transaction the desk built and the user signed, then records its effect. The pending entry is claimed before
  * the send, so a second relay of the same transaction gets 400 and the effect is recorded at most once; a send that
- * fails gives the entry back for a retry. When the confirmation itself fails, the signature status decides: a
+ * fails gives the entry back for a retry. sendSigned sends again while a lagging RPC node does not know the blockhash,
+ * and answers 409 when the blockhash expired before the user signed. When the confirmation itself fails, the signature status decides: a
  * confirmed transaction is recorded, an unknown one is not. A fill records the mark read right after the confirmation.
  */
 async function relay(b: Record<string, unknown>) {
@@ -317,7 +318,7 @@ async function relay(b: Record<string, unknown>) {
   if (!p || !tx.feePayer?.equals(maker.publicKey)) throw new HttpError(400, "unknown transaction");
   if (!tx.verifySignatures()) throw new HttpError(400, "missing or bad signature");
   pending.delete(makerSig!);
-  const signature = await conn.sendRawTransaction(raw).catch((e: unknown) => {
+  const signature = await sendSigned(conn, raw, p.lastValidBlockHeight).catch((e: unknown) => {
     pending.set(makerSig!, p);
     throw e;
   });
