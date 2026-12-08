@@ -109,7 +109,7 @@ export function Bottom({ connected, owner, fills, account, market, closes, now, 
             <table className="table">
               <thead>
                 <tr>
-                  <th>Market</th><th>Side</th><th className="r">Size</th><th className="r">Value</th><th className="r">Break-even</th><th className="r">Mark</th><th className="r">PnL</th><th className="r">Close</th>
+                  <th>Market</th><th>Side</th><th className="r">Size</th><th className="r">Value</th><th className="r">Entry</th><th className="r">Mark</th><th className="r">PnL</th><th className="r">Close</th>
                 </tr>
               </thead>
               <tbody>
@@ -119,7 +119,7 @@ export function Bottom({ connected, owner, fills, account, market, closes, now, 
                     <td className={p.side === "long" ? "up" : "down"}>{p.side === "long" ? "Long VOL" : "Short VOL"}</td>
                     <td className="r">{fmt2(Math.abs(p.qty))} units</td>
                     <td className="r">{fmtUsd(Math.abs(p.qty) * p.mark)} USDC</td>
-                    <td className="r">{fmtVol(p.breakEven)}</td>
+                    <td className="r">{fmtVol(p.entry)}</td>
                     <td className="r">{fmtVol(p.mark)}</td>
                     <td className={`r ${p.unrealized >= 0 ? "up" : "down"}`}>{fmtSigned(p.unrealized)} {p.unrealized >= 0 ? "gain" : "loss"}</td>
                     <td>

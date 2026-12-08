@@ -19,7 +19,8 @@ export type MarketView = {
   params: { imBps: number; mmBps: number; maxMoveBps: number; tradeFeeBps: number; maxFund8hBps: number };
   history: HistoryPoint[];
 };
-export type Position = { market: Mk; side: "long" | "short"; qty: number; mark: number; unrealized: number; breakEven: number };
+/** An open position. `entry` is the average entry index of the owner's fills; `unrealized` is the PnL from it, before fees and funding. */
+export type Position = { market: Mk; side: "long" | "short"; qty: number; mark: number; unrealized: number; entry: number };
 export type AccountView = {
   owner: string;
   usdc: number;

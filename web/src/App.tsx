@@ -189,7 +189,7 @@ export function App() {
       ? {
           side: held.side,
           qty: Math.abs(held.qty),
-          entry: held.breakEven,
+          entry: held.entry,
           pnl: held.unrealized,
           liq: liquidationIndex(held.side, account.portfolio.equity, Math.abs(held.qty), held.mark, market.params.mmBps / 1e4),
         }
