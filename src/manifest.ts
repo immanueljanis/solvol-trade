@@ -1,0 +1,31 @@
+import fs from "node:fs";
+import path from "node:path";
+
+export const MANIFEST_PATH = path.resolve(process.env.MANIFEST ?? "deployments/devnet.json");
+export const PERCOLATOR_V2_DEVNET = "DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw";
+
+export type MarketName = "live" | "replay";
+export type MarketInfo = { market: string; oracleAuth: string; createdAt: string };
+
+/** Every public address of the deployment. It holds no secret. */
+export type Manifest = {
+  cluster: "devnet";
+  percolator: string;
+  mint?: string;
+  dex?: string;
+  vault?: string;
+  maker?: { owner: string; portfolio?: string };
+  markets: Partial<Record<MarketName, MarketInfo>>;
+};
+
+/** Reads the manifest, or returns an empty devnet manifest when the file does not exist. */
+export function loadManifest(): Manifest {
+  if (!fs.existsSync(MANIFEST_PATH)) return { cluster: "devnet", percolator: PERCOLATOR_V2_DEVNET, markets: {} };
+  return JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8")) as Manifest;
+}
+
+/** Writes the manifest as formatted JSON. */
+export function saveManifest(m: Manifest): void {
+  fs.mkdirSync(path.dirname(MANIFEST_PATH), { recursive: true });
+  fs.writeFileSync(MANIFEST_PATH, JSON.stringify(m, null, 2) + "\n");
+}
