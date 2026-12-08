@@ -64,8 +64,9 @@ const BLOCKHASH_NOT_FOUND = /blockhash not found/i;
  * Sends a transaction the user signed. A load-balanced RPC can run the preflight on a node that lags the node that gave
  * the blockhash; that "Blockhash not found" is sent again, up to `tries` sends `gapMs` apart. When the block height is
  * past `lastValidBlockHeight`, the blockhash expired and no retry can land it: 409 "signature too late" tells the
- * client to build and sign a new one. Sending the same signed bytes again is safe: the cluster keeps one transaction
- * per signature.
+ * client to build and sign a new one. A height read that fails counts as "not expired", so the retry goes on. When the
+ * last try still fails, the RPC is behind for longer than the retries: 503 with a sentence the client shows as it is.
+ * Sending the same signed bytes again is safe: the cluster keeps one transaction per signature.
  */
 export async function sendSigned(conn: Pick<Connection, "sendRawTransaction" | "getBlockHeight">, raw: Buffer, lastValidBlockHeight: number, tries = 4, gapMs = 1000): Promise<string> {
   for (let i = 1; ; i++) {
@@ -73,12 +74,16 @@ export async function sendSigned(conn: Pick<Connection, "sendRawTransaction" | "
       return await conn.sendRawTransaction(raw);
     } catch (e) {
       if (!BLOCKHASH_NOT_FOUND.test(e instanceof Error ? e.message : String(e))) throw e;
-      if ((await conn.getBlockHeight("confirmed")) > lastValidBlockHeight) throw new HttpError(409, "signature too late");
-      if (i >= tries) throw e;
+      const height = await conn.getBlockHeight("confirmed").catch(() => 0);
+      if (height > lastValidBlockHeight) throw new HttpError(409, "signature too late");
+      if (i >= tries) throw new HttpError(503, RPC_BEHIND);
       await new Promise((r) => setTimeout(r, gapMs));
     }
   }
 }
+
+/** The 503 text when the RPC still does not know a fresh blockhash after every resend. */
+export const RPC_BEHIND = "The devnet RPC is behind right now. Try again in a few seconds.";
 
 /**
  * Sends the instructions and returns the signature without waiting for confirmation. For repeated pushes whose next

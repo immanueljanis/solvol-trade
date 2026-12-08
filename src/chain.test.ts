@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Keypair } from "@solana/web3.js";
-import { key, retry429, sendSigned } from "./chain.js";
+import { RPC_BEHIND, key, retry429, sendSigned } from "./chain.js";
 import { HttpError } from "./http-error.js";
 
 /** A fake connection whose sends fail with the given messages in order, then succeed, at the given block height. */
@@ -33,10 +33,23 @@ test("sendSigned stops with 409 when the blockhash is past its last valid height
   assert.equal(r.sends(), 1);
 });
 
-test("sendSigned gives up after the last try and throws the RPC error", async () => {
+test("sendSigned gives up after the last try with a 503 the client can show", async () => {
   const r = rpc(Array(4).fill("Blockhash not found"), 100);
-  await assert.rejects(sendSigned(r.conn, raw, 200, 4, 1), /Blockhash not found/);
+  await assert.rejects(sendSigned(r.conn, raw, 200, 4, 1), (e) => e instanceof HttpError && e.status === 503 && e.message === RPC_BEHIND);
   assert.equal(r.sends(), 4);
+});
+
+test("sendSigned still retries at the last valid height, which is not expired yet", async () => {
+  const r = rpc(["Blockhash not found"], 200);
+  assert.equal(await sendSigned(r.conn, raw, 200, 4, 1), "sig");
+  assert.equal(r.sends(), 2);
+});
+
+test("sendSigned keeps retrying when the height read itself fails", async () => {
+  const r = rpc(["Blockhash not found"], 100);
+  const conn = { ...r.conn, getBlockHeight: async () => Promise.reject(new Error("429 Too Many Requests")) };
+  assert.equal(await sendSigned(conn, raw, 200, 4, 1), "sig");
+  assert.equal(r.sends(), 2);
 });
 
 test("sendSigned throws any other send error at once", async () => {
