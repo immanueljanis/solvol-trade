@@ -20,11 +20,11 @@ export function useDismiss(open: boolean, close: () => void, selector: string) {
   }, [open, close, selector]);
 }
 
-type Row = { mk: Mk; view: MarketView | null; change: number | null };
-const KEYS = Object.keys(MARKETS) as Mk[];
+export type Row = { mk: Mk; view: MarketView | null; change: number | null };
+export const KEYS = Object.keys(MARKETS) as Mk[];
 
 /** Every market's view and its index change over 24 hours, read from the same endpoints the terminal uses. */
-function loadRows(): Promise<Row[]> {
+export function loadRows(): Promise<Row[]> {
   return Promise.all(
     KEYS.map(async (mk) => {
       const [view, closes] = await Promise.all([api<MarketView>(`/api/market?m=${mk}`).catch(() => null), api<Close[]>(`/api/closes?m=${mk}`).catch(() => [])]);
