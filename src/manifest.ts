@@ -5,14 +5,14 @@ import type { Asset } from "./prices.js";
 export const MANIFEST_PATH = path.resolve(process.env.MANIFEST ?? "deployments/devnet.json");
 export const PERCOLATOR_V2_DEVNET = "DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw";
 
-export type MarketName = "live" | "replay" | "btc" | "jup";
+export type MarketName = "live" | "replay" | "jup" | "jto";
 
 /** The asset and the oracle key name of each market. The replay market plays past SOL hours again. */
 export const MARKET_SETUP: Record<MarketName, { asset: Asset; oracleKey: string }> = {
   live: { asset: "SOL", oracleKey: "keeper" },
   replay: { asset: "SOL", oracleKey: "replay-keeper" },
-  btc: { asset: "BTC", oracleKey: "btc-keeper" },
   jup: { asset: "JUP", oracleKey: "jup-keeper" },
+  jto: { asset: "JTO", oracleKey: "jto-keeper" },
 };
 export type MarketInfo = { market: string; oracleAuth: string; createdAt: string };
 

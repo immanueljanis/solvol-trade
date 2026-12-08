@@ -48,7 +48,7 @@ const desk: Desk = {
 fs.mkdirSync(DATA, { recursive: true });
 
 const markets: Partial<Record<MarketName, { key: PublicKey; state: () => KeeperState }>> = {};
-for (const name of ["live", "btc", "jup"] as const) {
+for (const name of ["live", "jup", "jto"] as const) {
   const info = m.markets[name];
   if (!info) continue;
   const { asset, oracleKey } = MARKET_SETUP[name];
