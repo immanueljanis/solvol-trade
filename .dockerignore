@@ -1,0 +1,11 @@
+node_modules
+web/dist
+keys
+data
+.env
+.env.*
+.git
+.claude
+.agents
+docs
+openspec
