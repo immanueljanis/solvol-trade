@@ -26,5 +26,6 @@ test("shouldPush skips a move under 0.05 index points until the oracle is RESTAM
   assert.equal(shouldPush(96_000_000n, 96_040_000n, 10n), false);
   assert.equal(shouldPush(96_000_000n, 96_050_000n, 10n), true);
   assert.equal(shouldPush(96_000_000n, 95_950_000n, 10n), true);
+  assert.equal(shouldPush(96_000_000n, 96_000_000n, 74n), false);
   assert.equal(shouldPush(96_000_000n, 96_000_000n, 75n), true);
 });
