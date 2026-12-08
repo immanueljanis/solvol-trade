@@ -29,6 +29,7 @@ function explain(e: unknown): string {
     if (e.message.startsWith("the program would refuse")) return "The engine would refuse this. The usual cause is not enough free collateral.";
     return e.message;
   }
+  if ((e as Error)?.name === "TimeoutError") return "The server did not answer in time. Check the positions table before you try again.";
   const msg = (e as Error)?.message ?? String(e);
   if (msg === SIGN_TIMEOUT) return `The wallet did not sign within ${SIGN_MS / 1000} seconds, so the transaction expired. Close the wallet window and try again.`;
   if (/reject|cancel|denied/i.test(msg)) return "You cancelled the signature.";

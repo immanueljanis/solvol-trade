@@ -43,10 +43,18 @@ export class ApiError extends Error {
   }
 }
 
-/** Calls the SolVol server and returns its JSON, or throws ApiError with the server's reason. */
-export async function api<T>(path: string, body?: unknown): Promise<T> {
-  const res = await fetch(path, body === undefined ? undefined : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-  const json = await res.json().catch(() => ({ error: `HTTP ${res.status}` }));
+/**
+ * Calls the SolVol server and returns its JSON, or throws ApiError with the server's reason. A call that does not answer
+ * within `ms` aborts with a TimeoutError, so one lost request cannot keep a button busy: 20 s for a read, 120 s for a
+ * POST, which is longer than a desk transaction lives.
+ */
+export async function api<T>(path: string, body?: unknown, ms = body === undefined ? 20_000 : 120_000): Promise<T> {
+  const signal = AbortSignal.timeout(ms);
+  const res = await fetch(path, body === undefined ? { signal } : { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+  const json = await res.json().catch((e: unknown) => {
+    if (signal.aborted) throw e;
+    return { error: `HTTP ${res.status}` };
+  });
   if (!res.ok) {
     const { error, ...extra } = json as { error?: string };
     throw new ApiError(error ?? `HTTP ${res.status}`, extra);
