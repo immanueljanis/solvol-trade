@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AccountView, MarketView } from "./api";
-import { fmt2, fmtSigned, fmtUsd, fmtVol } from "./format";
+import { fmt2, fmtSigned, fmtUsd, fmtVol, noFunding } from "./format";
 import { MARKETS } from "./markets";
 
 type Side = "long" | "short";
@@ -56,7 +56,7 @@ export function TradePanel({ market, account, connected, busy, side, notional, s
   else if (stale) blocker = "Index update delayed, try again soon";
 
   const funding = market?.funding;
-  const fundingText = !funding || funding.payer === "none" ? "None now" : `${funding.payer === "longs" ? "Longs" : "Shorts"} pay ${fmt2(funding.bpsPer8h / 100)}% / 8h`;
+  const fundingText = !funding || noFunding(funding) ? "None now" : `${funding.payer === "longs" ? "Longs" : "Shorts"} pay ${fmt2(funding.bpsPer8h / 100)}% / 8h`;
 
   return (
     <section aria-labelledby="trade-h" style={{ display: "grid", gap: 10 }}>

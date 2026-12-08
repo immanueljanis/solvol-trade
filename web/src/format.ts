@@ -19,3 +19,6 @@ export function band(index: number): "Calm" | "Normal" | "Shaky" | "Quake" {
 }
 /** A devnet explorer link for a transaction signature. */
 export const explorer = (sig: string) => `https://explorer.solana.com/tx/${sig}?cluster=devnet`;
+
+/** True when funding rounds to 0.00% per 8 hours (under 0.5 bps), or nobody pays: the views then show no payer. */
+export const noFunding = (f: { payer: string; bpsPer8h: number }) => f.payer === "none" || f.bpsPer8h < 0.5;

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Close, type MarketView } from "./api";
 import { dayAgoIndex } from "./chart-data";
-import { band, fmt2, fmtVol } from "./format";
+import { band, fmt2, fmtVol, noFunding } from "./format";
 import { Logo } from "./Logo";
 import { MARKETS, type Mk } from "./markets";
 
@@ -34,8 +34,8 @@ export function loadRows(): Promise<Row[]> {
   );
 }
 
-/** Funding per 8 hours as a signed rate: positive when longs pay, as on most perp venues. A rate under 0.005% shows as 0.00%. */
-const fundingText = (f: MarketView["funding"]) => (f.payer === "none" || f.bpsPer8h < 0.5 ? "0.00%" : `${f.payer === "longs" ? "+" : "−"}${fmt2(f.bpsPer8h / 100)}%`);
+/** Funding per 8 hours as a signed rate: positive when longs pay, as on most perp venues. A rate under 0.005% shows as 0.00% (noFunding). */
+const fundingText = (f: MarketView["funding"]) => (noFunding(f) ? "0.00%" : `${f.payer === "longs" ? "+" : "−"}${fmt2(f.bpsPer8h / 100)}%`);
 
 /**
  * The market picker, as on Hyperliquid: the ticker with a chevron opens a table of every market with its index,

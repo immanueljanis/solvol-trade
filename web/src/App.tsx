@@ -6,7 +6,7 @@ import { AccountPanel } from "./AccountPanel";
 import { api, ApiError, type AccountView, type Close, type Fill, type MarketView, type Position } from "./api";
 import { Bottom } from "./Bottom";
 import { dayAgoIndex } from "./chart-data";
-import { band, explorer, fmt2, fmtUsd, fmtVol } from "./format";
+import { band, explorer, fmt2, fmtUsd, fmtVol, noFunding } from "./format";
 import { IndexChart, type ChartPosition, type Range } from "./IndexChart";
 import { Logo } from "./Logo";
 import { MarketPicker, useDismiss } from "./MarketPicker";
@@ -237,7 +237,7 @@ export function App() {
             <div className="stat"><dt title="The total size of all open long positions">Open interest</dt><dd>{v(`${fmt2(market?.openInterest ?? 0)} units`)}</dd></div>
             <div className="stat">
               <dt title="Paid by the side most traders are on, to the maker desk that holds the other side">Funding / 8h</dt>
-              <dd>{!f ? "–" : f.payer === "none" ? "0.00%" : `${fmt2(f.bpsPer8h / 100)}% ${f.payer} pay`}</dd>
+              <dd>{!f ? "–" : noFunding(f) ? "0.00%" : `${fmt2(f.bpsPer8h / 100)}% ${f.payer} pay`}</dd>
             </div>
           </dl>
         </section>
