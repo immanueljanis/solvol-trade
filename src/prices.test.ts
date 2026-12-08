@@ -28,5 +28,5 @@ test("refuses a partly verified update", () => {
 test("refuses another feed", () => {
   const b = account(1n, 1n, -8, 1n);
   b[41] ^= 0xff;
-  assert.throws(() => decodePriceUpdate(b), /not the SOL\/USD feed/);
+  assert.throws(() => decodePriceUpdate(b), /not the expected feed/);
 });
