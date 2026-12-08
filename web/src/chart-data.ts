@@ -31,3 +31,10 @@ export function chartData(closes: Close[], now: number, live: number, price?: nu
   }
   return { index, moves };
 }
+
+/** The settled index at the last hourly close at least 24 hours before `now`, or null when the closes are too few. */
+export function dayAgoIndex(closes: Close[], now: number): number | null {
+  if (closes.length < 50) return null;
+  const p = settledPath(closes.filter((c) => c.t <= now - 86400));
+  return p.length ? p[p.length - 1].index : null;
+}
