@@ -13,7 +13,7 @@ If group 1 does not pass within 2 hours, stop and report. The fallback is the Ch
 ## 2. Index
 
 - [ ] 2.1 Write the pure index math (EWMA, live value, encoding) with a self-check test. Verify: `pnpm test` passes the vol-index scenarios (constant price, 60.0 ± 0.1, continuity, 61250000).
-- [ ] 2.2 Read Pyth Benchmarks hourly closes and the Hermes live price, with the stale and confidence checks. Verify: a script prints the settled index, the live index and the time of the last close.
+- [ ] 2.2 Read the Binance hourly closes and the Pyth on-chain live price, with the stale and confidence checks. Verify: a script prints the settled index, the live index and the time of the last close.
 
 ## 3. Keeper
 

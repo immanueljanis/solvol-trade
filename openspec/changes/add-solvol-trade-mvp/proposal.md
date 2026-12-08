@@ -38,6 +38,6 @@ None. This is the first change.
 
 - New code: `vendor/percolator/` (a pinned copy of seven client files from `aeyakovenko/percolator-cli`, Apache-2.0), `src/` (index math, Pyth sources, keeper, maker desk, HTTP server), `scripts/` (devnet setup), `web/` (Vite and React app).
 - New dependencies, each checked before install: `@solana/web3.js` (pinned, not 1.95.6 or 1.95.7), `@solana/spl-token`, `tsx`, `typescript`, `vite`, `react`, `react-dom`, the Solana wallet adapter packages.
-- External reads: Pyth Hermes (live price) and Pyth Benchmarks (hourly history). Both are public and need no key.
+- External reads: the Pyth SOL/USD account on Solana mainnet (live price, read only) and Binance public hourly candles (history). Neither needs a key.
 - Devnet only. The keeper and the maker desk hold devnet keys in `keys/`, which git ignores.
 - Hosting for the keeper and the server is an open decision. It can have a recurring cost.
