@@ -69,7 +69,7 @@ export default function Landing() {
           <div className="hero-copy">
             <p className="eyebrow caps">SOL moves. Trade how much.</p>
             <h1>A perp on how much SOL&nbsp;moves.</h1>
-            <p className="lede">SOL-VOL is a perpetual future on the realized volatility of SOL. Go long when you expect big moves in either direction. Go short when you expect calm. Live on Solana devnet, no SOL needed.</p>
+            <p className="lede">SOL-VOL is a perpetual future on the realized volatility of SOL. Go long when you expect big moves in either direction. Go short when you expect calm. JUP-VOL and JTO-VOL work the same way. Live on Solana devnet, no SOL needed.</p>
             <div className="ctas">
               <a className="btn primary lg" href="/app">Launch app</a>
               <a className="btn ghost lg" href="#how">How it works</a>
