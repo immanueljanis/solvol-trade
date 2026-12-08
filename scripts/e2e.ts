@@ -29,16 +29,26 @@ async function signed(path: string, body: Record<string, unknown>): Promise<void
   console.log(`${path} ${JSON.stringify(body)} -> ${signature}`);
 }
 
-/** Polls the account every 2 s until the check holds, for at most 90 s. */
+/**
+ * Polls the account every 2 s until the check holds, for at most 90 s. A failed poll (the devnet RPC limit) counts as
+ * "not yet", as in the web app, and the timeout error shows the last answer or error.
+ */
 async function until(label: string, ok: (a: Account) => boolean): Promise<Account> {
   const end = Date.now() + 90_000;
+  let last: unknown;
   for (;;) {
-    const a = await call<Account>(`/api/account?owner=${owner}`);
-    if (ok(a)) {
-      console.log(`ok: ${label}`, JSON.stringify({ usdc: a.usdc, capital: a.portfolio?.capital, equity: a.portfolio?.equity, free: a.portfolio?.free, positions: a.portfolio?.positions }));
-      return a;
+    try {
+      const a = await call<Account>(`/api/account?owner=${owner}`);
+      if (ok(a)) {
+        console.log(`ok: ${label}`, JSON.stringify({ usdc: a.usdc, capital: a.portfolio?.capital, equity: a.portfolio?.equity, free: a.portfolio?.free, positions: a.portfolio?.positions }));
+        return a;
+      }
+      last = a;
+    } catch (e) {
+      last = (e as Error).message;
+      console.log(`poll failed, trying again: ${String(last).slice(0, 80)}`);
     }
-    if (Date.now() > end) throw new Error(`timeout: ${label} ${JSON.stringify(a)}`);
+    if (Date.now() > end) throw new Error(`timeout: ${label} ${JSON.stringify(last)}`);
     await new Promise((r) => setTimeout(r, 2000));
   }
 }
