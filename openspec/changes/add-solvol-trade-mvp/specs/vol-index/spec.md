@@ -28,7 +28,7 @@ The system SHALL compute the live variance as one EWMA step over the elapsed par
 #### Scenario: Large move inside the hour
 - **GIVEN** the settled index is 60
 - **WHEN** the price is 3% above the last close, 30 minutes into the hour
-- **THEN** the live index is 76.2 ± 0.1
+- **THEN** the live index is 75.8 ± 0.1
 
 #### Scenario: Continuity at the hour boundary
 - **WHEN** an hour closes and the price does not move across the close
