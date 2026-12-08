@@ -1,21 +1,20 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
+import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { Transaction } from "@solana/web3.js";
 import { settledPath } from "../../src/vol-index";
 import { AccountPanel } from "./AccountPanel";
-import { api, ApiError, type AccountView, type Close, type MarketView } from "./api";
+import { api, ApiError, type AccountView, type Close, type MarketView, type Position } from "./api";
+import { Bottom } from "./Bottom";
 import { band, explorer, fmt2, fmtUsd, fmtVol } from "./format";
-import { Hedge } from "./Hedge";
 import { Seismograph } from "./Seismograph";
+import { Tape } from "./Tape";
 import { TradePanel } from "./TradePanel";
 
 type Toast = { text: string; sig?: string };
-const BANDS = [
-  { name: "Quake", range: "120+" },
-  { name: "Shaky", range: "80–120" },
-  { name: "Normal", range: "50–80" },
-  { name: "Calm", range: "under 50" },
-] as const;
+type Mk = "live" | "replay";
+
+const replayFmt = new Intl.DateTimeFormat([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
 
 /** Turns a server refusal or a wallet error into one plain sentence. */
 function explain(e: unknown): string {
@@ -38,10 +37,54 @@ function explain(e: unknown): string {
 const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 const toB64 = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCode(x)).join(""));
 
-/** The SolVol Trade app: the live index trace, the account and trade panels, and the LP hedge. */
+/** Header wallet control: a menu of the installed wallets, or how to get one; the short address when connected. */
+function WalletButton({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
+  const { wallets, select, publicKey, disconnect, connecting } = useWallet();
+  const installed = wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: PointerEvent) => !(e.target as Element).closest(".wallet") && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("keydown", esc);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("keydown", esc);
+    };
+  }, [open, setOpen]);
+
+  if (publicKey) {
+    const s = publicKey.toBase58();
+    return <button className="btn sm ghost" onClick={() => void disconnect()} title="Disconnect this wallet">{s.slice(0, 4)}…{s.slice(-4)} · Disconnect</button>;
+  }
+  return (
+    <div className="wallet">
+      <button className="btn sm primary" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen(!open)} disabled={connecting}>
+        {connecting ? "Connecting…" : "Connect wallet"}
+      </button>
+      {open && (
+        <div className="menu" role="menu">
+          {installed.length ? (
+            installed.map((w) => (
+              <button key={w.adapter.name} role="menuitem" onClick={() => { select(w.adapter.name); setOpen(false); }}>
+                <img src={w.adapter.icon} alt="" /> {w.adapter.name}
+              </button>
+            ))
+          ) : (
+            <p>No Solana wallet found in this browser. Install Phantom or Solflare, switch it to devnet, then reload.</p>
+          )}
+          <p>You need no devnet SOL. The desk pays every fee.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** The SolVol Trade terminal: market bar, index chart, tape, order form, account and positions. */
 export function App() {
   const { publicKey, signTransaction } = useWallet();
   const owner = publicKey?.toBase58() ?? null;
+  const [mk, setMk] = useState<Mk>("live");
   const [range, setRange] = useState<"24h" | "7d">("24h");
   const [market, setMarket] = useState<MarketView | null>(null);
   const [closes, setCloses] = useState<Close[]>([]);
@@ -51,15 +94,23 @@ export function App() {
   const [toast, setToast] = useState<Toast | null>(null);
   const [side, setSide] = useState<"long" | "short">("long");
   const [notional, setNotional] = useState("500");
+  const [walletMenu, setWalletMenu] = useState(false);
 
   const loadMarket = useCallback(async () => {
     try {
-      setMarket(await api<MarketView>(`/api/market?m=live&range=${range}`));
+      const next = await api<MarketView>(`/api/market?m=${mk}&range=${range}`);
+      setMarket((prev) => {
+        if (prev?.name === "replay" && next.name === "replay" && (next.priceTime ?? 0) < (prev.priceTime ?? 0)) setToast({ text: "Replay restarted from the first hour." });
+        return next;
+      });
       setOffline(false);
-    } catch {
-      setOffline(true);
+    } catch (e) {
+      if (e instanceof ApiError && e.message === "no such market") {
+        setMk("live");
+        setToast({ text: "The replay market is not set up yet." });
+      } else setOffline(true);
     }
-  }, [range]);
+  }, [mk, range]);
   const loadAccount = useCallback(async () => {
     if (!owner) return setAccount(null);
     setAccount(await api<AccountView>(`/api/account?owner=${owner}`).catch(() => null));
@@ -71,11 +122,13 @@ export function App() {
     return () => clearInterval(id);
   }, [loadMarket]);
   useEffect(() => {
-    const load = () => api<Close[]>("/api/closes?m=live").then(setCloses).catch(() => undefined);
+    setMarket(null);
+    setCloses([]);
+    const load = () => api<Close[]>(`/api/closes?m=${mk}`).then(setCloses).catch(() => undefined);
     void load();
-    const id = setInterval(load, 300_000);
+    const id = setInterval(load, mk === "replay" ? 10_000 : 300_000);
     return () => clearInterval(id);
-  }, []);
+  }, [mk]);
   useEffect(() => {
     void loadAccount();
     const id = setInterval(loadAccount, 5000);
@@ -87,7 +140,7 @@ export function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  /** Builds a desk transaction, asks the wallet to sign it, relays it and refreshes the account. */
+  /** Builds a desk transaction, asks the wallet to sign it, relays it and refreshes the views. */
   const run = useCallback(
     async (label: string, path: string, body: Record<string, unknown>, done: string) => {
       if (!owner || !signTransaction) return;
@@ -121,6 +174,9 @@ export function App() {
     }
   };
 
+  const closePosition = (p: Position, qty: number) =>
+    run("close", "/api/tx/trade", { m: p.market, side: p.side, close: true, qty }, `Closed ${fmt2(qty)} units.`);
+
   const now = market?.priceTime ?? Date.now() / 1000;
   const live = market?.index ?? 0;
   const dayAgo = useMemo(() => {
@@ -128,76 +184,83 @@ export function App() {
     const p = settledPath(closes).filter((x) => x.t <= now - 86400);
     return p.length ? p[p.length - 1].index : null;
   }, [closes, now]);
-  const current = band(live);
+  const change = dayAgo === null || !market ? null : live - dayAgo;
+  const f = market?.funding;
+  const v = (s: string) => (market ? s : "–");
 
   return (
-    <>
-      <header className="top">
+    <div className="app">
+      <header className="nav">
         <div className="brand">
-          <svg width="22" height="22" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h6l3-9 4 16 4-12 2 5h7" fill="none" stroke="var(--red)" strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" /></svg>
-          SolVol Trade
+          <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h6l3-9 4 16 4-12 2 5h7" fill="none" stroke="var(--long)" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
+          SolVol
         </div>
         <div className="spacer" />
         {offline && <span className="chip warn">Server offline</span>}
         <span className="chip">Solana devnet</span>
+        <WalletButton open={walletMenu} setOpen={setWalletMenu} />
       </header>
 
-      <main>
-        <section aria-labelledby="index-h">
-          <div className="reading">
-            <div>
-              <div className="unit"><strong id="index-h">SOL-VOL</strong>How much SOL moves, as yearly volatility</div>
-              <h1 className={market ? "" : "skeleton"} aria-live="polite">{market ? fmtVol(live) : "00.0"}</h1>
+      <main className="term">
+        <section className="pane bar" aria-label="Market">
+          <div className="market">
+            <strong>SOL-VOL</strong>
+            <span className="pill">PERP</span>
+            <div className="seg" role="group" aria-label="Market feed">
+              <button aria-pressed={mk === "live"} onClick={() => setMk("live")}>Live</button>
+              <button aria-pressed={mk === "replay"} onClick={() => setMk("replay")}>Replay</button>
             </div>
-            <div className="scale" aria-label={`Level: ${current}`}>
-              {BANDS.map((b) => (
-                <div key={b.name} className={`band ${b.name === current ? "on" : ""}`}>
-                  <i aria-hidden="true" />
-                  <span>{b.name}</span>
-                  <span className="num">{b.range}</span>
-                </div>
-              ))}
+          </div>
+          <dl className="stats">
+            <div className="stat big">
+              <dt title="How much SOL moves, as yearly volatility from hourly Pyth prices. 60 means SOL moves like an asset with 60% yearly volatility.">Index</dt>
+              <dd className={market ? "" : "skeleton"} aria-live="polite">
+                {market ? fmtVol(live) : "00.0"}
+                {market && <span className="band" title="Calm under 50, Normal 50 to 80, Shaky 80 to 120, Quake 120 and more">{band(live)}</span>}
+              </dd>
             </div>
-            <div className="unit" style={{ marginLeft: "auto", textAlign: "right" }}>
-              <div className="switch" role="group" aria-label="Chart range">
+            <div className="stat"><dt title="The perp price on chain. The keeper moves it toward the index in steps.">Mark</dt><dd>{v(fmtVol(market?.mark ?? 0))}</dd></div>
+            <div className="stat">
+              <dt>24h change</dt>
+              <dd className={change === null ? "" : change >= 0 ? "up" : "down"}>
+                {change === null || dayAgo === null ? "–" : `${change >= 0 ? "+" : "−"}${fmtVol(Math.abs(change))} / ${change >= 0 ? "+" : "−"}${fmt2(Math.abs(change / dayAgo) * 100)}%`}
+              </dd>
+            </div>
+            <div className="stat"><dt>{mk === "replay" ? "SOL price then" : "SOL price (Pyth)"}</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "–"}</dd></div>
+            <div className="stat"><dt title="The total size of all open long positions">Open interest</dt><dd>{v(`${fmt2(market?.openInterest ?? 0)} units`)}</dd></div>
+            <div className="stat">
+              <dt title="Paid by the side most traders are on, to the maker desk that holds the other side">Funding / 8h</dt>
+              <dd>{!f ? "–" : f.payer === "none" ? "0.00%" : `${fmt2(f.bpsPer8h / 100)}% ${f.payer} pay`}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="pane chart-pane" aria-labelledby="chart-h">
+          <div className="tabs">
+            <h2 id="chart-h">Index chart</h2>
+            <div className="right">
+              {mk === "replay" && market?.priceTime ? (
+                <span className="legend warn" aria-live="polite">Replay of {replayFmt.format(market.priceTime * 1000)} · one past hour every 10 s</span>
+              ) : (
+                <span className="legend">Line: SOL-VOL · Bars: SOL move each hour</span>
+              )}
+              <div className="seg" role="group" aria-label="Chart range">
                 {(["24h", "7d"] as const).map((r) => (
                   <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
                 ))}
               </div>
-              {dayAgo !== null && market && (
-                <div style={{ marginTop: 10 }}>
-                  <span className={`num ${live >= dayAgo ? "red" : "calm"}`}>{live >= dayAgo ? "+" : "−"}{fmtVol(Math.abs(live - dayAgo))}</span> in 24 h
-                </div>
-              )}
             </div>
           </div>
-
           {market && closes.length > 26 ? (
             <Seismograph closes={closes} history={market.history} live={live} price={market.price} range={range} now={now} />
           ) : (
-            <div className="drum skeleton" style={{ height: 340, marginTop: 28 }} aria-hidden="true" />
+            <div className="drum"><div className="plot skeleton" /></div>
           )}
-          <div className="drum-caption">
-            <span><span className="red">Red line</span>: SOL-VOL. Bars: how far SOL moved each hour. The red bar is the hour now.</span>
-            {market?.error && <span className="warn">Price feed: {market.error}</span>}
-          </div>
-
-          <dl className="readouts">
-            <div><dt>SOL price (Pyth)</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "…"}</dd></div>
-            <div><dt>Perp mark</dt><dd>{market ? fmtVol(market.mark) : "…"}</dd></div>
-            <div><dt>Settled at last hour</dt><dd>{market ? fmtVol(market.settled) : "…"}</dd></div>
-            <div><dt>Open interest</dt><dd>{market ? `${fmt2(market.openInterest)} units` : "…"}</dd></div>
-          </dl>
         </section>
 
-        <aside>
-          <AccountPanel
-            account={account}
-            busy={busy}
-            onFaucet={faucet}
-            onDeposit={(amount) => run("deposit", "/api/tx/onboard", { amount }, `Deposited ${fmtUsd(amount)} USDC as collateral.`)}
-            onWithdraw={(amount) => run("withdraw", "/api/tx/withdraw", { amount }, `Withdrew ${fmtUsd(amount)} USDC to your wallet.`)}
-          />
+        <Tape closes={closes} history={market?.history ?? []} />
+
+        <aside className="pane order" aria-label="Order and account">
           <TradePanel
             market={market}
             account={account}
@@ -207,39 +270,44 @@ export function App() {
             notional={notional}
             setSide={setSide}
             setNotional={setNotional}
-            onOpen={(s, qty) => run("trade", "/api/tx/trade", { m: "live", side: s, close: false, qty }, `Opened ${fmt2(qty)} units ${s} VOL.`)}
-            onClose={(s, qty) => run("close", "/api/tx/trade", { m: "live", side: s, close: true, qty }, `Closed ${fmt2(qty)} units.`)}
+            onConnect={() => setWalletMenu(true)}
+            onOpen={(s, qty) => run("trade", "/api/tx/trade", { m: mk, side: s, close: false, qty }, `Opened ${fmt2(qty)} units ${s} VOL.`)}
+          />
+          <hr className="divider" />
+          <AccountPanel
+            connected={!!owner}
+            account={account}
+            busy={busy}
+            onFaucet={faucet}
+            onDeposit={(amount) => run("deposit", "/api/tx/onboard", { amount }, `Deposited ${fmtUsd(amount)} USDC as collateral.`)}
+            onWithdraw={(amount) => run("withdraw", "/api/tx/withdraw", { amount }, `Withdrew ${fmtUsd(amount)} USDC to your wallet.`)}
           />
         </aside>
 
-        <div className="below">
-          <section aria-labelledby="how-h">
-            <h2 id="how-h">How it works</h2>
-            <p>SOL-VOL measures how much SOL has moved, as a yearly volatility in points. 60 means SOL moves like an asset with 60% yearly volatility. The index rises when SOL makes big hourly moves in either direction, and falls when SOL is quiet.</p>
-            <div className="formula">
-              v ← λ·v + (1 − λ)·r², r = ln(close / previous close), λ = 2^(−1/24)<br />
-              SOL-VOL = 100 × √(8760 × v)
-            </div>
-            <p>Prices come from the Pyth SOL/USD feed on Solana. Between hourly closes the index moves with the live price, with no jump at the hour. The perp runs on Toly's percolator-lean engine. A maker desk takes the other side of each trade, and funding pays it to hold the side users crowd into. Check the hourly closes yourself: <a href="/api/closes?m=live">/api/closes</a>.</p>
-          </section>
-          <Hedge
-            index={live || 60}
-            mark={market?.mark || live || 60}
-            imBps={market?.params.imBps ?? 3500}
-            onUse={(n) => {
-              setSide("long");
-              setNotional(String(n));
-              document.getElementById("trade-h")?.scrollIntoView({ behavior: "smooth", block: "center" });
-            }}
-          />
-        </div>
+        <Bottom
+          connected={!!owner}
+          account={account}
+          market={market}
+          busy={busy}
+          onClose={closePosition}
+          onUseHedge={(n) => {
+            setSide("long");
+            setNotional(String(n));
+          }}
+        />
       </main>
+
+      <footer className="status">
+        <span><i className={`dot ${offline ? "off" : ""}`} />{offline ? "Server offline" : "Connected"}</span>
+        <span>Oracle age {market ? `${market.oracleAgeSlots} slots` : "–"}</span>
+        <span>Index from Pyth SOL/USD · Engine: percolator-lean</span>
+      </footer>
 
       {toast && (
         <div className="toast" role="status">
           {toast.text} {toast.sig && <a href={explorer(toast.sig)} target="_blank" rel="noreferrer">View on explorer</a>}
         </div>
       )}
-    </>
+    </div>
   );
 }
