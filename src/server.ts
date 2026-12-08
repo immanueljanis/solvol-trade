@@ -82,7 +82,20 @@ if (w) {
 const accountsFile = path.join(DATA, "accounts.json");
 const accounts: Record<string, Account> = fs.existsSync(accountsFile) ? JSON.parse(fs.readFileSync(accountsFile, "utf8")) : {};
 const fillsFile = path.join(DATA, "fills.jsonl");
-const fills: Fill[] = fs.existsSync(fillsFile) ? fs.readFileSync(fillsFile, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l) as Fill) : [];
+const fills: Fill[] = (fs.existsSync(fillsFile) ? fs.readFileSync(fillsFile, "utf8").split("\n") : []).flatMap((l) => {
+  try {
+    return l ? [JSON.parse(l) as Fill] : [];
+  } catch {
+    console.error(`${new Date().toISOString()} fills.jsonl: skipped a bad line`);
+    return [];
+  }
+});
+
+/** Writes accounts.json through a temporary file and a rename, so a crash mid-write cannot leave a torn file. */
+function saveAccounts() {
+  fs.writeFileSync(`${accountsFile}.tmp`, JSON.stringify(accounts, null, 1));
+  fs.renameSync(`${accountsFile}.tmp`, accountsFile);
+}
 const pending = new Map<string, Pending>();
 const faucetAt = new Map<string, number>();
 const txTimes = new Map<string, number[]>();
