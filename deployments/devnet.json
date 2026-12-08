@@ -1,11 +1,29 @@
 {
   "cluster": "devnet",
   "percolator": "DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw",
-  "markets": {},
+  "markets": {
+    "live": {
+      "market": "DDeXz5i9LEGSKREZVwsWDFUL4X4JwEjBB8avxYHtQmdU",
+      "oracleAuth": "8DieBKL4iBGiK7uEGfV6iJ1sjE1urkdSbkEnkaGHD3oE",
+      "createdAt": "2026-12-08T07:52:16.397Z"
+    },
+    "replay": {
+      "market": "7h63DPea1ZHoeNLi4NR5bnEF3eM315aAhwVujUThcRR3",
+      "oracleAuth": "dCJF4RijUz7wDps7ecMY6FVSD2rVDRBf1j2cTjLwwBc",
+      "createdAt": "2026-12-08T07:52:38.283Z"
+    }
+  },
   "replay": {
     "from": 1796263200,
     "to": 1796522400,
     "dropFrom": 1796349600,
     "drop": 0.1972323379461035
+  },
+  "mint": "BJfNiPoRE2hLkdmta84jVATRkTr8b2aWUY9rvcxLKRaJ",
+  "dex": "A4zpnYHbtFeRV94bNeB2MLLQEL4jTtGaNF3ajE5Cw7Jj",
+  "vault": "6V4vgGKL8N3CU5wvSHyLudWCDeCRDDemeARKdtPAWDzC",
+  "maker": {
+    "owner": "EsZNcQLtt1tjzPxTrHkdRxN9uQvYzB52Rdbt2ZhB1PZE",
+    "portfolio": "7hfyE9kCqnXC8ky9LNK1VkFzAeM8GDd1vgNL29GmEYzs"
   }
 }
