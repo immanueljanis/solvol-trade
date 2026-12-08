@@ -165,7 +165,7 @@ function amount6(s: unknown): bigint {
 /** The named market or 404. */
 function marketOf(s: unknown) {
   const name = String(s ?? "live") as MarketName;
-  const mk = markets[name];
+  const mk = Object.hasOwn(markets, name) ? markets[name] : undefined;
   if (!mk) throw new HttpError(404, "no such market");
   return { name, ...mk };
 }
@@ -382,7 +382,10 @@ const routes: Record<string, (q: URLSearchParams, req: http.IncomingMessage) => 
   "GET /api/market": (q) => marketView(q),
   "GET /api/closes": async (q) => marketOf(q.get("m")).state().closes,
   "GET /api/account": (q) => accountView(q),
-  "GET /api/fills": async (q) => fills.filter((f) => f.market === marketOf(q.get("m")).name).slice(-200),
+  "GET /api/fills": async (q) => {
+    const name = marketOf(q.get("m")).name;
+    return fills.filter((f) => f.market === name).slice(-200);
+  },
   "GET /api/leaderboard": () => leaderboard(),
   "POST /api/faucet": async (_q, req) => faucet(await readBody(req)),
   "POST /api/tx/onboard": async (_q, req) => onboard(await readBody(req)),
