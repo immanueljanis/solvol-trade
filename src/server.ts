@@ -27,7 +27,7 @@ const TYPES: Record<string, string> = { ".html": "text/html", ".js": "text/javas
 
 
 type Account = { portfolio: string; deposited: string; withdrawn: string };
-/** One user trade the desk relayed, at the mark when the desk built it. */
+/** One user trade the desk relayed, at the mark read right after it confirmed (the mark at build time if that read fails). */
 type Fill = { t: number; owner: string; market: MarketName; side: "long" | "short"; close: boolean; qty: number; price: number; signature: string };
 type Pending = {
   owner: string; kind: "onboard" | "trade" | "withdraw"; amount: bigint; portfolio: string; blockhash: string; lastValidBlockHeight: number; at: number;
@@ -313,8 +313,9 @@ async function withdrawTx(b: Record<string, unknown>) {
 
 /**
  * Sends a transaction the desk built and the user signed, then records its effect. The pending entry is claimed before
- * the send, so a second relay of the same transaction gets 400 and its effect is recorded once; a send that fails
- * gives the entry back for a retry.
+ * the send, so a second relay of the same transaction gets 400 and the effect is recorded at most once; a send that
+ * fails gives the entry back for a retry. When the confirmation itself fails, the signature status decides: a
+ * confirmed transaction is recorded, an unknown one is not. A fill records the mark read right after the confirmation.
  */
 async function relay(b: Record<string, unknown>) {
   const raw = Buffer.from(String(b.tx ?? ""), "base64");
@@ -328,8 +329,15 @@ async function relay(b: Record<string, unknown>) {
     pending.set(makerSig!, p);
     throw e;
   });
-  const r = await conn.confirmTransaction({ signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight }, "confirmed");
-  if (r.value.err) throw new HttpError(422, "transaction failed", { signature });
+  const err = await conn
+    .confirmTransaction({ signature, blockhash: p.blockhash, lastValidBlockHeight: p.lastValidBlockHeight }, "confirmed")
+    .then((r) => r.value.err)
+    .catch(async (e: unknown) => {
+      const s = (await conn.getSignatureStatuses([signature], { searchTransactionHistory: true })).value[0];
+      if (!s || !s.confirmationStatus || s.confirmationStatus === "processed") throw e;
+      return s.err;
+    });
+  if (err) throw new HttpError(422, "transaction failed", { signature });
   const a = (accounts[p.owner] ??= { portfolio: p.portfolio, deposited: "0", withdrawn: "0" });
   if (p.kind === "onboard") a.deposited = (BigInt(a.deposited) + p.amount).toString();
   if (p.kind === "withdraw") a.withdrawn = (BigInt(a.withdrawn) + p.amount).toString();
