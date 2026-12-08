@@ -1,15 +1,8 @@
-import { StrictMode } from "react";
+import { Suspense, lazy } from "react";
 import { createRoot } from "react-dom/client";
-import { ConnectionProvider, WalletProvider } from "@solana/wallet-adapter-react";
-import { App } from "./App";
-import "./styles.css";
+import "./base.css";
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <ConnectionProvider endpoint="https://api.devnet.solana.com">
-      <WalletProvider wallets={[]} autoConnect>
-        <App />
-      </WalletProvider>
-    </ConnectionProvider>
-  </StrictMode>,
-);
+const Landing = lazy(() => import("./Landing"));
+const Terminal = lazy(() => import("./Terminal"));
+
+createRoot(document.getElementById("root")!).render(<Suspense fallback={null}>{/^\/app\/?$/.test(location.pathname) ? <Terminal /> : <Landing />}</Suspense>);

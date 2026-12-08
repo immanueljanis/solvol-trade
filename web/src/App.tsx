@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useWallet } from "@solana/wallet-adapter-react";
 import { WalletReadyState } from "@solana/wallet-adapter-base";
 import { Transaction } from "@solana/web3.js";
-import { settledPath } from "../../src/vol-index";
 import { AccountPanel } from "./AccountPanel";
 import { api, ApiError, type AccountView, type Close, type MarketView, type Position } from "./api";
 import { Bottom } from "./Bottom";
+import { dayAgoIndex } from "./chart-data";
 import { band, explorer, fmt2, fmtUsd, fmtVol } from "./format";
-import { Seismograph } from "./Seismograph";
-import { Tape } from "./Tape";
+import { IndexChart, type Range } from "./IndexChart";
+import { Logo } from "./Logo";
 import { TradePanel } from "./TradePanel";
 
 type Toast = { text: string; sig?: string };
@@ -84,8 +84,8 @@ function WalletButton({ open, setOpen }: { open: boolean; setOpen: (o: boolean) 
 export function App() {
   const { publicKey, signTransaction } = useWallet();
   const owner = publicKey?.toBase58() ?? null;
-  const [mk, setMk] = useState<Mk>("live");
-  const [range, setRange] = useState<"24h" | "7d">("24h");
+  const [mk, setMk] = useState<Mk>(() => (new URLSearchParams(location.search).get("m") === "replay" ? "replay" : "live"));
+  const [range, setRange] = useState<Range>("7d");
   const [market, setMarket] = useState<MarketView | null>(null);
   const [closes, setCloses] = useState<Close[]>([]);
   const [account, setAccount] = useState<AccountView | null>(null);
@@ -98,7 +98,7 @@ export function App() {
 
   const loadMarket = useCallback(async () => {
     try {
-      const next = await api<MarketView>(`/api/market?m=${mk}&range=${range}`);
+      const next = await api<MarketView>(`/api/market?m=${mk}`);
       setMarket((prev) => {
         if (prev?.name === "replay" && next.name === "replay" && (next.priceTime ?? 0) < (prev.priceTime ?? 0)) setToast({ text: "Replay restarted from the first hour." });
         return next;
@@ -110,7 +110,7 @@ export function App() {
         setToast({ text: "The replay market is not set up yet." });
       } else setOffline(true);
     }
-  }, [mk, range]);
+  }, [mk]);
   const loadAccount = useCallback(async () => {
     if (!owner) return setAccount(null);
     setAccount(await api<AccountView>(`/api/account?owner=${owner}`).catch(() => null));
@@ -179,11 +179,7 @@ export function App() {
 
   const now = market?.priceTime ?? Date.now() / 1000;
   const live = market?.index ?? 0;
-  const dayAgo = useMemo(() => {
-    if (closes.length < 50) return null;
-    const p = settledPath(closes).filter((x) => x.t <= now - 86400);
-    return p.length ? p[p.length - 1].index : null;
-  }, [closes, now]);
+  const dayAgo = useMemo(() => dayAgoIndex(closes, now), [closes, now]);
   const change = dayAgo === null || !market ? null : live - dayAgo;
   const f = market?.funding;
   const v = (s: string) => (market ? s : "–");
@@ -191,10 +187,11 @@ export function App() {
   return (
     <div className="app">
       <header className="nav">
-        <div className="brand">
-          <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden="true"><path d="M3 17h6l3-9 4 16 4-12 2 5h7" fill="none" stroke="var(--long)" strokeWidth="2.8" strokeLinejoin="round" strokeLinecap="round" /></svg>
+        <a className="brand" href="/" title="About SolVol Trade">
+          <Logo />
           SolVol
-        </div>
+        </a>
+        <span className="nav-note">Trade how much SOL moves</span>
         <div className="spacer" />
         {offline && <span className="chip warn">Server offline</span>}
         <span className="chip">Solana devnet</span>
@@ -202,30 +199,31 @@ export function App() {
       </header>
 
       <main className="term">
-        <section className="pane bar" aria-label="Market">
-          <div className="market">
-            <strong>SOL-VOL</strong>
-            <span className="pill">PERP</span>
+        <section className="pane head" aria-label="Market">
+          <div className="mkt">
+            <span className="mkt-icon" aria-hidden="true"><Logo /></span>
+            <div className="mkt-name">
+              <strong>SOL-VOL</strong>
+              <span>Perp on how much SOL moves</span>
+            </div>
             <div className="seg" role="group" aria-label="Market feed">
               <button aria-pressed={mk === "live"} onClick={() => setMk("live")}>Live</button>
               <button aria-pressed={mk === "replay"} onClick={() => setMk("replay")}>Replay</button>
             </div>
           </div>
+          <div className="figure" aria-live="polite">
+            <span className={`big ${market ? "" : "skeleton"}`} title="How much SOL moves, as yearly volatility from hourly Pyth prices. 60 means SOL moves like an asset with 60% yearly volatility.">
+              {market ? fmtVol(live) : "00.0"}
+            </span>
+            <span className="figure-side">
+              {market && <span className="band" title="Calm under 50, Normal 50 to 80, Shaky 80 to 120, Quake 120 and more">{band(live)}</span>}
+              <span className={change === null ? "muted" : change >= 0 ? "up" : "down"}>
+                {change === null || dayAgo === null ? "24h –" : `${change >= 0 ? "+" : "−"}${fmtVol(Math.abs(change))} (${change >= 0 ? "+" : "−"}${fmt2(Math.abs(change / dayAgo) * 100)}%) 24h`}
+              </span>
+            </span>
+          </div>
           <dl className="stats">
-            <div className="stat big">
-              <dt title="How much SOL moves, as yearly volatility from hourly Pyth prices. 60 means SOL moves like an asset with 60% yearly volatility.">Index</dt>
-              <dd className={market ? "" : "skeleton"} aria-live="polite">
-                {market ? fmtVol(live) : "00.0"}
-                {market && <span className="band" title="Calm under 50, Normal 50 to 80, Shaky 80 to 120, Quake 120 and more">{band(live)}</span>}
-              </dd>
-            </div>
             <div className="stat"><dt title="The perp price on chain. The keeper moves it toward the index in steps.">Mark</dt><dd>{v(fmtVol(market?.mark ?? 0))}</dd></div>
-            <div className="stat">
-              <dt>24h change</dt>
-              <dd className={change === null ? "" : change >= 0 ? "up" : "down"}>
-                {change === null || dayAgo === null ? "–" : `${change >= 0 ? "+" : "−"}${fmtVol(Math.abs(change))} / ${change >= 0 ? "+" : "−"}${fmt2(Math.abs(change / dayAgo) * 100)}%`}
-              </dd>
-            </div>
             <div className="stat"><dt>{mk === "replay" ? "SOL price then" : "SOL price (Pyth)"}</dt><dd>{market?.price ? `$${fmt2(market.price)}` : "–"}</dd></div>
             <div className="stat"><dt title="The total size of all open long positions">Open interest</dt><dd>{v(`${fmt2(market?.openInterest ?? 0)} units`)}</dd></div>
             <div className="stat">
@@ -236,31 +234,27 @@ export function App() {
         </section>
 
         <section className="pane chart-pane" aria-labelledby="chart-h">
-          <div className="tabs">
-            <h2 id="chart-h">Index chart</h2>
-            <div className="right">
-              {mk === "replay" && market?.priceTime ? (
-                <span className="legend warn" aria-live="polite">Replay of {replayFmt.format(market.priceTime * 1000)} · one past hour every 10 s</span>
-              ) : (
-                <span className="legend">Line: SOL-VOL · Bars: SOL move each hour</span>
-              )}
-              <div className="seg" role="group" aria-label="Chart range">
-                {(["24h", "7d"] as const).map((r) => (
-                  <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
-                ))}
-              </div>
+          <div className="pane-h">
+            <h2 id="chart-h">Index</h2>
+            {mk === "replay" && market?.priceTime ? (
+              <span className="note warn" aria-live="polite">Replay of {replayFmt.format(market.priceTime * 1000)} · one past hour every 10 s</span>
+            ) : (
+              <span className="note">Drag to move, scroll to zoom</span>
+            )}
+            <div className="seg" role="group" aria-label="Chart range">
+              {(["24h", "7d", "30d"] as const).map((r) => (
+                <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
+              ))}
             </div>
           </div>
           {market && closes.length > 26 ? (
-            <Seismograph closes={closes} history={market.history} live={live} price={market.price} range={range} now={now} />
+            <IndexChart closes={closes} live={live} price={market.price} now={now} range={range} />
           ) : (
-            <div className="drum"><div className="plot skeleton" /></div>
+            <div className="chart"><div className="chart-box skeleton" /></div>
           )}
         </section>
 
-        <Tape closes={closes} history={market?.history ?? []} />
-
-        <aside className="pane order" aria-label="Order and account">
+        <aside className="pane order" aria-label="Order">
           <TradePanel
             market={market}
             account={account}
@@ -273,7 +267,9 @@ export function App() {
             onConnect={() => setWalletMenu(true)}
             onOpen={(s, qty) => run("trade", "/api/tx/trade", { m: mk, side: s, close: false, qty }, `Opened ${fmt2(qty)} units ${s} VOL.`)}
           />
-          <hr className="divider" />
+        </aside>
+
+        <aside className="pane account" aria-label="Account">
           <AccountPanel
             connected={!!owner}
             account={account}
@@ -288,6 +284,8 @@ export function App() {
           connected={!!owner}
           account={account}
           market={market}
+          closes={closes}
+          now={now}
           busy={busy}
           onClose={closePosition}
           onUseHedge={(n) => {
@@ -301,6 +299,8 @@ export function App() {
         <span><i className={`dot ${offline ? "off" : ""}`} />{offline ? "Server offline" : "Connected"}</span>
         <span>Oracle age {market ? `${market.oracleAgeSlots} slots` : "–"}</span>
         <span>Index from Pyth SOL/USD · Engine: percolator-lean</span>
+        <span className="spacer" />
+        <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">Charts by TradingView</a>
       </footer>
 
       {toast && (
