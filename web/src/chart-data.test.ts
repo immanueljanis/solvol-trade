@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { settledPath } from "../../src/vol-index";
-import { chartData } from "./chart-data";
+import { chartData, fillMarks } from "./chart-data";
 
 const H = 3600;
 const closes = Array.from({ length: 40 }, (_, i) => ({ t: 1_000 * H + i * H, c: 100 * (1 + 0.01 * Math.sin(i)) }));
@@ -32,4 +32,11 @@ test("chartData ignores closes after now and adds no live point on a close", () 
 
 test("chartData is empty with fewer than 26 past closes", () => {
   assert.deepEqual(chartData(closes, closes[24].t, 50), { index: [], moves: [] });
+});
+
+test("fillMarks puts each fill on the first chart time at or after it, drops fills before the first hour, and draws mine last", () => {
+  const f = (t: number, owner: string) => ({ t, owner, market: "live" as const, side: "long" as const, close: false, qty: 1, price: 90, signature: "s" });
+  const fills = [f(7000, "me"), f(7300, "x"), f(100, "x"), f(10950, "me"), f(10900, "x"), f(20000, "x")];
+  const marks = fillMarks(fills, [7200, 10800, 11000], "me");
+  assert.deepEqual(marks.map((m) => [m.time, m.mine]), [[7200, true], [10800, false], [11000, false], [11000, false], [11000, true]]);
 });

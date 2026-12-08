@@ -1,5 +1,5 @@
 import { settledPath } from "../../src/vol-index";
-import type { Close } from "./api";
+import type { Close, Fill } from "./api";
 
 export type IndexPoint = { t: number; value: number };
 export type MovePoint = { t: number; value: number; signed: number; live: boolean };
@@ -37,4 +37,28 @@ export function dayAgoIndex(closes: Close[], now: number): number | null {
   if (closes.length < 50) return null;
   const p = settledPath(closes.filter((c) => c.t <= now - 86400));
   return p.length ? p[p.length - 1].index : null;
+}
+
+export type FillMark = Fill & { time: number; mine: boolean };
+
+/**
+ * Each fill on the chart point of its hour: the first chart time at or after the fill, or the last time for a later
+ * fill. A fill before the first hour of the chart is dropped. Sorted by time, with the owner's fills after the others
+ * at the same time, so they draw on top.
+ */
+export function fillMarks(fills: Fill[], times: number[], owner: string | null): FillMark[] {
+  if (!times.length) return [];
+  const out: FillMark[] = [];
+  for (const f of fills) {
+    if (f.t <= times[0] - 3600) continue;
+    let lo = 0;
+    let hi = times.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (times[mid] >= f.t) hi = mid;
+      else lo = mid + 1;
+    }
+    out.push({ ...f, time: times[lo], mine: f.owner === owner });
+  }
+  return out.sort((a, b) => a.time - b.time || Number(a.mine) - Number(b.mine));
 }
