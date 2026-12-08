@@ -5,12 +5,11 @@ import type { Asset } from "./prices.js";
 export const MANIFEST_PATH = path.resolve(process.env.MANIFEST ?? "deployments/devnet.json");
 export const PERCOLATOR_V2_DEVNET = "DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw";
 
-export type MarketName = "live" | "replay" | "jup" | "jto";
+export type MarketName = "live" | "jup" | "jto";
 
-/** The asset and the oracle key name of each market. The replay market plays past SOL hours again. */
+/** The asset and the oracle key name of each market. */
 export const MARKET_SETUP: Record<MarketName, { asset: Asset; oracleKey: string }> = {
   live: { asset: "SOL", oracleKey: "keeper" },
-  replay: { asset: "SOL", oracleKey: "replay-keeper" },
   jup: { asset: "JUP", oracleKey: "jup-keeper" },
   jto: { asset: "JTO", oracleKey: "jto-keeper" },
 };
@@ -25,11 +24,7 @@ export type Manifest = {
   vault?: string;
   maker?: { owner: string; portfolio?: string };
   markets: Partial<Record<MarketName, MarketInfo>>;
-  replay?: ReplayWindow;
 };
-
-/** The fixed past window of the replay market: hour-end times in unix seconds and the 24-hour SOL drop inside it. */
-export type ReplayWindow = { from: number; to: number; dropFrom: number; drop: number };
 
 /** Reads the manifest, or returns an empty devnet manifest when the file does not exist. */
 export function loadManifest(): Manifest {

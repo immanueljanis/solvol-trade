@@ -18,7 +18,7 @@ export type Asset = "SOL" | "JUP" | "JTO";
  * The Pyth push account on Solana mainnet and the Binance symbol of each asset. Only assets whose Pyth feed is kept fresh
  * qualify: on 2026-12-08 SOL/USD was 35 s old, JUP/USD 50 s and JTO/USD 50 s, but BTC/USD was 1.7 h old and ETH/USD
  * 2.6 h. Pyth Hermes (401) and Benchmarks (404) need a key, so Binance gives the 30 days of hourly closes at the first
- * start and the replay window; after that the keeper rolls each hourly close from its live Pyth ticks.
+ * start; after that the keeper rolls each hourly close from its live Pyth ticks.
  */
 export const ASSETS: Record<Asset, { binance: string; pyth: PythFeed }> = {
   SOL: { binance: "SOLUSDT", pyth: { account: PYTH_SOL_USD, feedId: SOL_USD_FEED_ID } },

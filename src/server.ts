@@ -10,7 +10,6 @@ import { MAKER_LIMIT, UNIT } from "./limits.js";
 import { MARKET_SETUP, loadManifest, type MarketName } from "./manifest.js";
 import { portfolioTotals, signedQty, unsettledPnl } from "./position.js";
 import { ASSETS, binanceCloses, liveTicks } from "./prices.js";
-import { replayTicks } from "./replay.js";
 import { faucetIxs, makerSigned, onboardIxs, tradeIxs, userAta, withdrawIxs, type Desk } from "./txs.js";
 import { encodeE6 } from "./vol-index.js";
 import { SIDE } from "../vendor/percolator/constants.js";
@@ -70,13 +69,6 @@ async function startMarket(name: MarketName, feed: () => Promise<Pick<KeeperOpti
 for (const name of ["live", "jup", "jto"] as const) {
   const asset = MARKET_SETUP[name].asset;
   await startMarket(name, async () => ({ bootstrap: () => binanceCloses(Date.now() / 1000 - 30 * 86400, undefined, ASSETS[asset].binance), source: liveTicks(asset) }));
-}
-const w = m.replay;
-if (w) {
-  await startMarket("replay", async () => {
-    const all = await binanceCloses(w.from - 30 * 86400, w.to);
-    return { bootstrap: async () => all.filter((c) => c.t <= w.from), source: replayTicks(all.filter((c) => c.t >= w.from)) };
-  });
 }
 
 const accountsFile = path.join(DATA, "accounts.json");

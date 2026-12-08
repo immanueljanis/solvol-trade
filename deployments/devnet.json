@@ -7,11 +7,6 @@
       "oracleAuth": "8DieBKL4iBGiK7uEGfV6iJ1sjE1urkdSbkEnkaGHD3oE",
       "createdAt": "2026-12-08T07:52:16.397Z"
     },
-    "replay": {
-      "market": "7h63DPea1ZHoeNLi4NR5bnEF3eM315aAhwVujUThcRR3",
-      "oracleAuth": "dCJF4RijUz7wDps7ecMY6FVSD2rVDRBf1j2cTjLwwBc",
-      "createdAt": "2026-12-08T07:52:38.283Z"
-    },
     "jup": {
       "market": "HBRL1vp5W3vDSkAqSPJ6ukRpFn7z1BbHUPbm9r1pqZYa",
       "oracleAuth": "HJDcCmVDofmGGwtLEPWjF8uA9g14ALyjQrzPfMa3QHWn",
@@ -22,12 +17,6 @@
       "oracleAuth": "C5izceHHGfWDbL5STMZ2MYCyFyVeELWwJpMnfEWMpRjt",
       "createdAt": "2026-12-08T09:45:28.078Z"
     }
-  },
-  "replay": {
-    "from": 1796263200,
-    "to": 1796522400,
-    "dropFrom": 1796349600,
-    "drop": 0.1972323379461035
   },
   "mint": "BJfNiPoRE2hLkdmta84jVATRkTr8b2aWUY9rvcxLKRaJ",
   "dex": "A4zpnYHbtFeRV94bNeB2MLLQEL4jTtGaNF3ajE5Cw7Jj",
