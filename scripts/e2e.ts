@@ -2,7 +2,7 @@ import { Keypair, Transaction } from "@solana/web3.js";
 
 /**
  * End-to-end check of the desk API on devnet with a fresh test wallet, the same calls the web app makes: faucet,
- * deposit, open 1 unit short VOL on the live market, close it, withdraw the free collateral. Each step waits until
+ * deposit, open 1 unit short VOL on the live market (its entry must be known), close it, withdraw the free collateral. Each step waits until
  * /api/account shows its effect, and the script exits with an error when a step does not show in 90 s.
  * Run with the server up: pnpm exec tsx scripts/e2e.ts
  */
@@ -10,7 +10,7 @@ const BASE = process.env.API ?? "http://localhost:8787";
 const wallet = Keypair.generate();
 const owner = wallet.publicKey.toBase58();
 
-type Account = { usdc: number; portfolio: null | { capital: number; equity: number; free: number; positions: { market: string; side: string; qty: number }[] } };
+type Account = { usdc: number; portfolio: null | { capital: number; equity: number; free: number; positions: { market: string; side: string; qty: number; entry: number | null }[] } };
 
 /** Calls the API and returns its JSON, or throws with the server's error. */
 async function call<T>(path: string, body?: unknown): Promise<T> {
@@ -59,7 +59,7 @@ await until("faucet credited", (a) => a.usdc >= 1000);
 await signed("/api/tx/onboard", { amount: 500 });
 await until("deposit in the portfolio", (a) => (a.portfolio?.capital ?? 0) >= 500);
 await signed("/api/tx/trade", { m: "live", side: "short", close: false, qty: 1 });
-await until("1 unit short open, equity near the deposit", (a) => (a.portfolio?.equity ?? 0) > 495 && !!a.portfolio?.positions.some((p) => p.market === "live" && p.side === "short" && Math.abs(Math.abs(p.qty) - 1) < 1e-6));
+await until("1 unit short open at a known entry, equity near the deposit", (a) => (a.portfolio?.equity ?? 0) > 495 && !!a.portfolio?.positions.some((p) => p.market === "live" && p.side === "short" && Math.abs(Math.abs(p.qty) - 1) < 1e-6 && p.entry !== null));
 await signed("/api/tx/trade", { m: "live", side: "short", close: true, qty: 1 });
 const closed = await until("position closed", (a) => a.portfolio?.positions.length === 0);
 const amount = Math.floor(closed.portfolio!.free);
