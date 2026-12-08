@@ -227,10 +227,9 @@ export default function Landing() {
         </section>
 
         <section className="steps" aria-labelledby="steps-h">
-          <p className="eyebrow caps">From wallet to position</p>
           <h2 id="steps-h">Three steps</h2>
           <p className="body">No devnet SOL needed. The desk pays every fee.</p>
-          <ol className="steps-card">
+          <ol className="steps-card frame">
             <li><h3>Step I</h3><p>Connect a devnet wallet, Phantom or Solflare.</p></li>
             <li><h3>Step II</h3><p>Get 1,000 test USDC from the faucet and deposit it with one signature.</p></li>
             <li><h3>Step III</h3><p>Pick a market and open long or short VOL with one more signature. Close it any time.</p></li>
