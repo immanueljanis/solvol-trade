@@ -1,4 +1,4 @@
-import { Connection, Keypair } from "@solana/web3.js";
+import { ComputeBudgetProgram, Connection, Keypair, Transaction, sendAndConfirmTransaction, type TransactionInstruction } from "@solana/web3.js";
 import fs from "node:fs";
 import path from "node:path";
 import { assertDevnet } from "../vendor/percolator/cluster.js";
@@ -21,4 +21,10 @@ export function key(name: string): Keypair {
   fs.mkdirSync(KEY_DIR, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(Array.from(kp.secretKey)), { mode: 0o600 });
   return kp;
+}
+
+/** Sends the instructions as one transaction with a compute limit, signed by the payer and the extra signers. */
+export function send(conn: Connection, payer: Keypair, ixs: TransactionInstruction[], signers: Keypair[] = [], units = 800_000): Promise<string> {
+  const tx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units }), ...ixs);
+  return sendAndConfirmTransaction(conn, tx, [payer, ...signers], { commitment: "confirmed" });
 }
