@@ -88,7 +88,7 @@ section.index { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 5
 .payoff td { text-align: right; font-weight: 600; }
 .scale { padding-top: 26px; }
 .scale-track { position: relative; display: flex; height: 28px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
-.scale-track span { display: grid; place-items: center; min-width: 0; }
+.scale-track span { position: relative; z-index: 1; display: grid; place-items: center; min-width: 0; }
 .scale-track span:nth-child(1) { background: rgb(7 0 255 / 0.12); color: var(--accent); }
 .scale-track span:nth-child(2) { background: rgb(7 0 255 / 0.3); color: var(--accent); }
 .scale-track span:nth-child(3) { background: rgb(7 0 255 / 0.65); color: #fff; }
