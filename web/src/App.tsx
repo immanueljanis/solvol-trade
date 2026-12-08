@@ -245,7 +245,7 @@ export function App() {
         <section className="pane chart-pane" aria-labelledby="chart-h">
           <div className="pane-h">
             <h2 id="chart-h">Index</h2>
-            <span className="note">Drag to move, scroll to zoom</span>
+            <span className="note">Drag to move, Ctrl + scroll to zoom</span>
             <div className="seg" role="group" aria-label="Chart range">
               {(["24h", "7d", "30d"] as const).map((r) => (
                 <button key={r} aria-pressed={range === r} onClick={() => setRange(r)}>{r}</button>
