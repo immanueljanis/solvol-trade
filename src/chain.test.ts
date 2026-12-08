@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { retry429 } from "./chain.js";
+import { Keypair } from "@solana/web3.js";
+import { key, retry429 } from "./chain.js";
 
 /** A fake fetch that answers with the given statuses in order and counts its calls. */
 function fake(statuses: number[]) {
@@ -27,4 +28,14 @@ test("retry429 returns other errors at once", async () => {
   const s = fake([500, 200]);
   assert.equal((await retry429(s.f, 1)("http://rpc")).status, 500);
   assert.equal(s.calls(), 1);
+});
+
+test("key reads the named keypair from DESK_KEYS", () => {
+  const kp = Keypair.generate();
+  const env = JSON.stringify({ maker: Array.from(kp.secretKey) });
+  assert.equal(key("maker", env).publicKey.toBase58(), kp.publicKey.toBase58());
+});
+
+test("key throws when DESK_KEYS has no such name, and makes no new keypair", () => {
+  assert.throws(() => key("keeper", JSON.stringify({ maker: [] })), /DESK_KEYS has no key "keeper"/);
 });

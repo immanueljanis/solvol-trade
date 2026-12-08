@@ -31,8 +31,17 @@ export async function devnet(): Promise<Connection> {
   return conn;
 }
 
-/** Loads keys/<name>.json, or makes and saves a new keypair when that file does not exist. */
-export function key(name: string): Keypair {
+/**
+ * Loads the named keypair. On a host, DESK_KEYS holds every desk key as JSON ({ "maker": [64 bytes], ... }), and a
+ * missing name throws: a new keypair there would not be the oracle authority or the funded maker. Without DESK_KEYS it
+ * loads keys/<name>.json, or makes and saves a new keypair when that file does not exist.
+ */
+export function key(name: string, env = process.env.DESK_KEYS): Keypair {
+  if (env) {
+    const bytes = (JSON.parse(env) as Record<string, number[] | undefined>)[name];
+    if (!bytes) throw new Error(`DESK_KEYS has no key "${name}"`);
+    return Keypair.fromSecretKey(Uint8Array.from(bytes));
+  }
   const file = path.join(KEY_DIR, `${name}.json`);
   if (fs.existsSync(file)) return Keypair.fromSecretKey(Uint8Array.from(JSON.parse(fs.readFileSync(file, "utf8"))));
   const kp = Keypair.generate();
