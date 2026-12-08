@@ -123,6 +123,7 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
     const a = api.current;
     if (!a) return;
     const marks = fillMarks(fills, data.index.map((p) => p.t), owner);
+    const lastT = data.index.at(-1)?.t;
     a.markers.setMarkers(
       marks.map((f) => ({
         time: (f.time + ZONE) as UTCTimestamp,
@@ -131,7 +132,7 @@ export function IndexChart({ closes, live, price, now, range, wheel = true, labe
         shape: "circle" as const,
         color: f.mine ? (f.side === "long" ? C.accent : C.short) : f.side === "long" ? C.otherLong : C.otherShort,
         size: f.mine ? 1.6 : 0.7,
-        text: f.mine ? `${f.close ? "Close" : f.side === "long" ? "Long" : "Short"} ${fmt2(f.qty)}` : undefined,
+        text: f.mine && f.time !== lastT ? `${f.close ? "Close" : f.side === "long" ? "Long" : "Short"} ${fmt2(f.qty)}` : undefined,
       })),
     );
   }, [data, fills, owner]);
