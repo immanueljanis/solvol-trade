@@ -36,7 +36,7 @@ We create a market with `oracleAuth` = the keeper key. The keeper pushes the ind
 
 ### D2. Liquidity: maker desk with co-signed bilateral trades
 
-The server builds `[refresh legs, Trade]` with the user as fee payer and as one owner, and the maker portfolio as the other owner. The maker key signs the exact message. The user wallet adds its signature and sends. A changed message makes the maker signature invalid.
+The server builds `[compute limit, refresh legs, Trade]` with the maker key as fee payer and as one owner, and the user as the other owner. The maker key signs the exact message. The user wallet adds its signature, and the server sends the transaction. A changed message makes the maker signature invalid. Because the maker pays every fee and rent, a user needs no devnet SOL. A limit per wallet stops spam.
 
 - Alternative: OracleAmm or LimitMatcher through `TradeWithMatcher`. Rejected for now: more accounts and setup, and its pricing reads an adapter feed. It is the next step for decentralized liquidity.
 
