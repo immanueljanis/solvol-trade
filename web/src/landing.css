@@ -19,7 +19,8 @@
 .hero-art { position: absolute; z-index: -1; right: -30px; bottom: 0; width: min(1440px, 100vw); height: 100%; pointer-events: none; }
 .hero-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: right bottom; }
 .hero-art::after { content: ""; position: absolute; inset: auto 0 0 0; height: 220px; background: linear-gradient(0deg, var(--bg) 12%, rgb(245 245 245 / 0.68) 53%, rgb(245 245 245 / 0)); }
-.hero-copy { display: grid; gap: 18px; max-width: 680px; animation: rise-in 1100ms var(--ease) both; }
+.hero-copy { position: relative; z-index: 0; display: grid; gap: 18px; max-width: 680px; animation: rise-in 1100ms var(--ease) both; }
+.hero-copy::before { content: ""; position: absolute; z-index: -1; inset: -28px -56px -36px -48px; background: var(--bg); filter: blur(28px); pointer-events: none; }
 .hero h1 { font-size: clamp(52px, 7.6vw, 110px); line-height: 0.92; letter-spacing: -0.03em; }
 .lede { max-width: 640px; }
 .ctas { display: flex; flex-wrap: wrap; gap: 20px; padding-top: 14px; }
