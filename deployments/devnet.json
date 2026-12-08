@@ -11,6 +11,16 @@
       "market": "7h63DPea1ZHoeNLi4NR5bnEF3eM315aAhwVujUThcRR3",
       "oracleAuth": "dCJF4RijUz7wDps7ecMY6FVSD2rVDRBf1j2cTjLwwBc",
       "createdAt": "2026-12-08T07:52:38.283Z"
+    },
+    "btc": {
+      "market": "EehL7kNiSH1AD47pDCexJNvqjzFDuMhYPnpEN8YnWTTH",
+      "oracleAuth": "C5izceHHGfWDbL5STMZ2MYCyFyVeELWwJpMnfEWMpRjt",
+      "createdAt": "2026-12-08T09:40:38.844Z"
+    },
+    "jup": {
+      "market": "HBRL1vp5W3vDSkAqSPJ6ukRpFn7z1BbHUPbm9r1pqZYa",
+      "oracleAuth": "HJDcCmVDofmGGwtLEPWjF8uA9g14ALyjQrzPfMa3QHWn",
+      "createdAt": "2026-12-08T09:40:47.237Z"
     }
   },
   "replay": {
