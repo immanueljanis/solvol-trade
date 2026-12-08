@@ -143,7 +143,10 @@ export function App() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  /** Builds a desk transaction, asks the wallet to sign it, relays it and refreshes the views. */
+  /**
+   * Builds a desk transaction, asks the wallet to sign it, relays it and refreshes the views. The buttons free as soon as
+   * the transaction lands: the refresh runs on its own, so a slow read cannot hold "Waiting for signature…" on screen.
+   */
   const run = useCallback(
     async (label: string, path: string, body: Record<string, unknown>, done: string) => {
       if (!owner || !signTransaction) return;
@@ -153,7 +156,7 @@ export function App() {
         const signed = await signWithin(signTransaction(Transaction.from(fromB64(tx))));
         const { signature } = await api<{ signature: string }>("/api/send", { tx: toB64(signed.serialize()) });
         setToast({ text: done, sig: signature });
-        await Promise.all([loadAccount(), loadMarket(), loadFills()]);
+        void Promise.all([loadAccount(), loadMarket(), loadFills()]);
       } catch (e) {
         setToast({ text: explain(e) });
       } finally {
@@ -169,7 +172,7 @@ export function App() {
     try {
       const r = await api<{ signature: string; amount: number }>("/api/faucet", { owner });
       setToast({ text: `${fmtUsd(r.amount)} test USDC sent to your wallet.`, sig: r.signature });
-      await loadAccount();
+      void loadAccount();
     } catch (e) {
       setToast({ text: explain(e) });
     } finally {
