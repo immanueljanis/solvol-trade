@@ -1,6 +1,6 @@
 # SolVol Trade
 
-A perpetual future on how much SOL moves. SOL-VOL is a realized-volatility index for SOL/USD, and SolVol Trade lets you go long or short that index on Solana devnet.
+A perpetual future on how much SOL moves. SOL-VOL is a realized-volatility index for SOL/USD, and SolVol Trade lets you go long or short that index on Solana devnet. JUP-VOL and JTO-VOL do the same for Jupiter and Jito, on the same engine.
 
 - Long VOL gains when SOL moves more than the index says, up or down.
 - Short VOL gains when SOL stays calmer than the index says.
@@ -14,7 +14,9 @@ Live app: https://solvol-trade.vercel.app (landing) and https://solvol-trade.ver
 2. Click the faucet to get 1,000 test USDC. You do not need devnet SOL: the desk pays every fee.
 3. Deposit with one signature.
 4. Open long or short VOL with one more signature. Close it any time.
-5. Select **Replay** to trade the SOL crash of 4 December 2026 again (SOL fell 19.7% in 24 hours from 02:00 UTC). The replay market plays one past hour every 10 seconds on the same engine.
+5. Your position shows on the chart: an entry line, a liquidation line, a bubble on each of your trades and a live PnL tag. Move the payoff slider in the order form to see the PnL of an order at another index level.
+6. Select **JUP** or **JTO** to trade the volatility of those tokens. The **Trades** tab lists every desk trade on the market, and **Leaderboard** ranks all wallets by PnL.
+7. Select **Replay** to trade the SOL crash of 4 December 2026 again (SOL fell 19.7% in 24 hours from 02:00 UTC). The replay market plays one past hour every 10 seconds on the same engine.
 
 ## The index
 
@@ -25,7 +27,7 @@ v ← λ·v + (1 − λ)·r²,   λ = 2^(−1/24)
 SOL-VOL = 100 × √(8760 × v)
 ```
 
-The result is a yearly volatility in points (60 means 60% a year). Between hourly closes the index moves with the live Pyth price. The code is in `src/vol-index.ts`, with tests in `src/vol-index.test.ts`.
+The result is a yearly volatility in points (60 means 60% a year). Between hourly closes the index moves with the live Pyth price. JUP-VOL and JTO-VOL use the same formula on JUP/USD and JTO/USD. The code is in `src/vol-index.ts`, with tests in `src/vol-index.test.ts`.
 
 One unit pays 1 USDC per index point. If the index goes from 60 to 70, one unit of long VOL gains 10 USDC and one unit of short VOL loses 10 USDC, before fees and funding. Funding pays the less popular side.
 
@@ -34,8 +36,8 @@ LP hedge: a pool of V USD for T years at index I hedges with N = I × V × T / 4
 ## How it works
 
 ```
-Pyth SOL/USD (mainnet) ──► keeper (src/keeper.ts) ──► percolator-lean oracle push (devnet)
-Binance hourly closes  ──┘       index = SOL-VOL
+Pyth SOL, JUP, JTO / USD (mainnet) ──► keeper per market (src/keeper.ts) ──► percolator-lean oracle push (devnet)
+Binance hourly closes (history)    ──┘       index = SOL-VOL, JUP-VOL, JTO-VOL
 
 wallet ──► web app (web/) ──► desk API (src/server.ts) ──► builds the transaction, maker co-signs, desk pays fees
    ▲                                                    │
@@ -43,9 +45,11 @@ wallet ──► web app (web/) ──► desk API (src/server.ts) ──► bui
 ```
 
 - **Engine:** Anatoly Yakovenko's percolator-lean v2 program on devnet, `DHzXoAtjPckyz8t5HvdkESdPerGR7TUPeD1MHCKnj2Cw`. The TypeScript client in `vendor/percolator/` is an unchanged copy (Apache-2.0, see `vendor/percolator/SOURCE.md`).
-- **Markets:** `live` follows the real index. `replay` plays 3 to 6 December 2026 again, with the drop in the middle. Addresses are in `deployments/devnet.json`.
+- **Markets:** `live` (SOL-VOL), `jup` (JUP-VOL) and `jto` (JTO-VOL) follow the real indexes. `replay` plays 3 to 6 December 2026 again, with the drop in the middle. Addresses are in `deployments/devnet.json`.
+- **Prices:** live prices come only from the Pyth push accounts on Solana mainnet. These three feeds had an age under one minute when we measured them; BTC, ETH, WIF and BONK were hours or days old, so they are not markets here. Binance hourly klines give only the 30-day history at start and the replay window, because the Pyth history APIs need a key.
 - **Counterparty:** the desk maker takes the other side of each trade, up to a net 1,000 units on each market (`src/limits.ts`). Trades use the engine's bilateral trade with the maker as the other portfolio.
-- **Keeper:** one keeper per market reads the price every 2 seconds. It pushes the index as the oracle price, with the funding from the maker inventory, when the index changes, and re-stamps it when it is 75 slots old.
+- **Keeper:** one keeper per market reads the price every 2 seconds. It pushes the index as the oracle price, with the funding from the maker inventory, when the index moves 0.05 points or more, and re-stamps it when it is 75 slots old.
+- **Trades and leaderboard:** the desk records each trade it relays in `fills.jsonl` (`GET /api/fills?m=live`). `GET /api/leaderboard` reads every known portfolio and ranks it by equity plus withdrawals minus deposits.
 - **Web:** React and Vite. The chart uses TradingView Lightweight Charts.
 
 ## Run it locally
@@ -54,8 +58,9 @@ Requirements: Node 22 or later, pnpm 11.
 
 ```
 pnpm install
-pnpm exec tsx scripts/keys.ts            # makes the keys in keys/ when missing, then tops up both keepers from the maker
+pnpm exec tsx scripts/keys.ts            # makes the keys in keys/ when missing, then tops up every keeper from the maker
 pnpm exec tsx scripts/setup.ts live      # creates the test USDC mint, the dex, the maker portfolio and the live market
+pnpm exec tsx scripts/setup.ts jup       # creates the JUP-VOL market (and jto for JTO-VOL)
 pnpm exec tsx scripts/replay-window.ts   # finds the largest 24-hour SOL drop of the last 12 months and saves the window
 pnpm exec tsx scripts/setup.ts replay    # creates the replay market
 pnpm build                               # builds the web app into web/dist
@@ -70,9 +75,9 @@ Environment variables (all optional on a local run):
 | Name | Use | Default |
 | --- | --- | --- |
 | `SOLANA_RPC_URL` | Devnet RPC. Use a dedicated one on a host: the public RPC limits each IP. | `https://api.devnet.solana.com` |
-| `MAINNET_RPC_URL` | Mainnet RPC for the Pyth SOL/USD account. | `https://api.mainnet-beta.solana.com` |
-| `DESK_KEYS` | JSON `{ "maker": [64 bytes], "keeper": [...], "replay-keeper": [...] }`. When set, the server reads the keys from it and does not use `keys/`. | not set |
-| `DATA_DIR` | Folder for `accounts.json`, the close cache and the oracle history. | `data` |
+| `MAINNET_RPC_URL` | Mainnet RPC for the Pyth price accounts. | `https://api.mainnet-beta.solana.com` |
+| `DESK_KEYS` | JSON `{ "maker": [64 bytes], "keeper": [...], "replay-keeper": [...], "jup-keeper": [...], "jto-keeper": [...] }`. When set, the server reads the keys from it and does not use `keys/`. | not set |
+| `DATA_DIR` | Folder for `accounts.json`, `fills.jsonl`, the close cache and the oracle history. | `data` |
 | `PORT` | HTTP port. | `8787` |
 
 ## Checks
@@ -94,6 +99,8 @@ API=https://solvol-trade.vercel.app pnpm exec tsx scripts/e2e.ts   # the same fl
 - The keeper is a trusted oracle: the server computes the index and pushes it with the keeper key.
 - `data/accounts.json` is the only map from a wallet to its portfolio account. Keep the volume when you redeploy.
 - The faucet gives 1,000 test USDC per wallet every 10 minutes. The desk builds at most 30 transactions per wallet per hour.
+- The leaderboard and the trades feed know only the wallets and trades that went through this desk.
+- The liquidation line on the chart is an estimate for one position: it uses the equity of the whole account.
 - The public devnet RPC answers 429 under load. The server retries 3 times, then answers 503 with "The devnet RPC is busy. Try again in a few seconds."
 
 ## License
