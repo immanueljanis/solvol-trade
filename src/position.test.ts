@@ -1,0 +1,29 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ADL_ONE, SIDE } from "../vendor/percolator/constants.js";
+import { makerFunding, signedQty, unsettledPnl } from "./position.js";
+
+const market = { adlLong: ADL_ONE, adlShort: ADL_ONE / 2n, kLong: 5_000_000n * 10_000n, kShort: -5_000_000n * 10_000n, abi: "v2" as const };
+
+test("signed quantity follows the side and the ADL factor", () => {
+  assert.equal(signedQty(market, { side: SIDE.LONG, rawBasis: 2_000_000n }), 2_000_000n);
+  assert.equal(signedQty(market, { side: SIDE.SHORT, rawBasis: 2_000_000n }), -1_000_000n);
+  assert.equal(signedQty(market, { side: SIDE.FLAT, rawBasis: 0n }), 0n);
+});
+
+test("unsettled PnL of 10 units after K moved by 5 vol points is +50 / -50 USDC", () => {
+  assert.equal(unsettledPnl(market, { side: SIDE.LONG, rawBasis: 10_000_000n, entryK: 0n }), 50_000_000n);
+  assert.equal(unsettledPnl(market, { side: SIDE.SHORT, rawBasis: 10_000_000n, entryK: 0n }), -50_000_000n);
+});
+
+test("maker short half its limit makes longs pay half the cap", () => {
+  assert.deepEqual(makerFunding(-50n, 100n, 1_000n), { sign: 0, e6: 500n });
+});
+
+test("maker long beyond its limit makes shorts pay the full cap", () => {
+  assert.deepEqual(makerFunding(250n, 100n, 1_000n), { sign: 1, e6: 1_000n });
+});
+
+test("a flat maker passes no funding", () => {
+  assert.deepEqual(makerFunding(0n, 100n, 1_000n), { sign: 0, e6: 0n });
+});
