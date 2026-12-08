@@ -10,7 +10,7 @@
 @media (max-width: 480px) { .nav { gap: 12px; padding: 0 15px; } .nav > .chip:not(.warn) { display: none; } }
 .chip { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border: 1px dashed var(--line); font-size: 11px; color: var(--muted); white-space: nowrap; text-transform: uppercase; letter-spacing: 0.04em; }
 .chip.warn { color: var(--short); border-color: currentColor; }
-.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2.4s var(--ease) infinite; }
+.chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
 .term {
   display: grid; gap: 14px; padding: 18px 24px 18px;
@@ -95,8 +95,8 @@
 .row-end .btn { white-space: nowrap; }
 
 .status { display: flex; align-items: center; gap: 18px; height: 34px; padding: 0 24px; border-top: 1px dashed var(--line); color: var(--muted); font-size: 11px; white-space: nowrap; overflow: hidden; }
-.status .dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; animation: pulse 2.4s var(--ease) infinite; }
-.status .dot.off { background: var(--short); animation: none; }
+.status .dot { display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
+.status .dot.off { background: var(--short); }
 .status a { text-decoration: none; }
 .status a:hover { color: var(--accent); }
 

@@ -94,7 +94,6 @@ a { color: inherit; }
 
 .skeleton { background: linear-gradient(90deg, rgb(7 0 255 / 0.05), rgb(7 0 255 / 0.12), rgb(7 0 255 / 0.05)); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; color: transparent; }
 @keyframes shimmer { to { background-position: -200% 0; } }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgb(7 0 255 / 0.5); } 70%, 100% { box-shadow: 0 0 0 7px rgb(7 0 255 / 0); } }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
