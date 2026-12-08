@@ -9,6 +9,7 @@ import { dayAgoIndex } from "./chart-data";
 import { band, explorer, fmt2, fmtUsd, fmtVol } from "./format";
 import { IndexChart, type ChartPosition, type Range } from "./IndexChart";
 import { Logo } from "./Logo";
+import { MarketPicker, useDismiss } from "./MarketPicker";
 import { isMk, MARKETS, type Mk } from "./markets";
 import { liquidationIndex, TradePanel } from "./TradePanel";
 
@@ -41,17 +42,8 @@ const toB64 = (b: Uint8Array) => btoa(Array.from(b, (x) => String.fromCharCode(x
 function WalletButton({ open, setOpen }: { open: boolean; setOpen: (o: boolean) => void }) {
   const { wallets, select, publicKey, disconnect, connecting } = useWallet();
   const installed = wallets.filter((w) => w.readyState === WalletReadyState.Installed || w.readyState === WalletReadyState.Loadable);
-  useEffect(() => {
-    if (!open) return;
-    const away = (e: PointerEvent) => !(e.target as Element).closest(".wallet") && setOpen(false);
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("pointerdown", away);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open, setOpen]);
+  const close = useCallback(() => setOpen(false), [setOpen]);
+  useDismiss(open, close, ".wallet");
 
   if (publicKey) {
     const s = publicKey.toBase58();
@@ -228,18 +220,7 @@ export function App() {
 
       <main className="term">
         <section className="pane head" aria-label="Market">
-          <div className="mkt">
-            <span className="mkt-icon" aria-hidden="true"><Logo /></span>
-            <div className="mkt-name">
-              <strong>{ticker}</strong>
-              <span>{mk === "replay" ? "The 4 December SOL crash, again" : `Perp on how much ${asset} moves`}</span>
-            </div>
-            <div className="seg" role="group" aria-label="Market">
-              {(Object.keys(MARKETS) as Mk[]).map((k) => (
-                <button key={k} aria-pressed={mk === k} onClick={() => setMk(k)}>{MARKETS[k].tab}</button>
-              ))}
-            </div>
-          </div>
+          <MarketPicker mk={mk} onPick={setMk} />
           <div className="figure" aria-live="polite">
             <span className={`big ${market ? "" : "skeleton"}`} title={`How much ${asset} moves, as yearly volatility from hourly Pyth prices. 60 means ${asset} moves like an asset with 60% yearly volatility.`}>
               {market ? fmtVol(live) : "00.0"}
