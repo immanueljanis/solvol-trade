@@ -19,7 +19,7 @@ export function Hedge({ index, mark, imBps, onUse }: Props) {
     <section aria-labelledby="hedge-h">
       <h2 id="hedge-h">Hedge an LP position</h2>
       <p>A liquidity pool loses money when SOL moves a lot. A long VOL position gains when SOL moves more than the index expects. This estimate sizes that hedge.</p>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, maxWidth: 460 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", gap: 12, maxWidth: 460 }}>
         <div className="field">
           <label htmlFor="pool">Pool value</label>
           <div className="input"><input id="pool" inputMode="decimal" value={pool} onChange={(e) => setPool(e.target.value)} /><span>USDC</span></div>
