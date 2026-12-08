@@ -65,9 +65,10 @@ export function TradePanel({ market, account, connected, busy, side, notional, s
         <input inputMode="decimal" value={notional} onChange={(e) => setNotional(e.target.value)} aria-describedby="size-units" />
         <span>USDC</span>
       </label>
-      <div className="slider">
-        <input type="range" min={0} max={100} step={1} value={share} disabled={!p || maxNotional <= 0} aria-label="Size as a share of free collateral" onChange={(e) => setNotional(String(Math.floor((maxNotional * Number(e.target.value)) / 100)))} />
-        <span>{share}%</span>
+      <div className="quick" role="group" aria-label="Size as a share of the amount available to trade">
+        {[25, 50, 75, 100].map((q) => (
+          <button key={q} aria-pressed={share === q} disabled={!p || maxNotional <= 0} onClick={() => setNotional(String(Math.floor((maxNotional * q) / 100)))}>{q === 100 ? "Max" : `${q}%`}</button>
+        ))}
       </div>
       {connected ? (
         <button className={`btn wide ${side}`} disabled={blocker !== null || busy !== null} aria-busy={busy === "trade"} onClick={() => onOpen(side, Number(qty.toFixed(4)))}>
