@@ -34,6 +34,7 @@ class HttpError extends Error {
 type Account = { portfolio: string; deposited: string; withdrawn: string };
 type Pending = { owner: string; kind: "onboard" | "trade" | "withdraw"; amount: bigint; portfolio: string; blockhash: string; lastValidBlockHeight: number; at: number };
 
+process.on("unhandledRejection", (e) => console.error(`${new Date().toISOString()} unhandled: ${(e as Error)?.message ?? e}`));
 const conn = await devnet();
 const m = loadManifest();
 const maker = key("maker");
