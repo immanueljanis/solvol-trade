@@ -11,7 +11,7 @@ import { IndexChart, type ChartPosition, type Range } from "./IndexChart";
 import { Logo } from "./Logo";
 import { MarketPicker, useDismiss } from "./MarketPicker";
 import { isMk, MARKETS, type Mk } from "./markets";
-import { SIGN_TIMEOUT, signWithin } from "./sign";
+import { SIGN_MS, SIGN_TIMEOUT, signWithin } from "./sign";
 import { liquidationIndex, TradePanel } from "./TradePanel";
 
 type Toast = { text: string; sig?: string };
@@ -23,14 +23,14 @@ function explain(e: unknown): string {
     if (e.message === "maker limit") return `The maker can take only ${fmt2(max ?? 0)} more units on this side right now.`;
     if (e.message === "size") return `A trade must be between 0.1 and ${fmt2(max ?? 100)} units.`;
     if (e.message === "stale index") return "The index is not current right now. Try again in a few seconds.";
-    if (e.message === "signature too late") return "The transaction expired before the wallet signed it. Try again and sign within a minute.";
+    if (e.message === "signature too late") return `The transaction expired before it reached the chain. Try again, and sign within ${SIGN_MS / 1000} seconds.`;
     if (e.message === "rate limit") return "Too many transactions from this wallet in the last hour. Try again later.";
     if (e.message === "faucet: wait") return `You can get more test USDC at ${new Date(String(e.extra.next)).toLocaleTimeString()}.`;
     if (e.message.startsWith("the program would refuse")) return "The engine would refuse this. The usual cause is not enough free collateral.";
     return e.message;
   }
   const msg = (e as Error)?.message ?? String(e);
-  if (msg === SIGN_TIMEOUT) return "The wallet did not sign within 50 seconds, so the transaction expired. Close the wallet window and try again.";
+  if (msg === SIGN_TIMEOUT) return `The wallet did not sign within ${SIGN_MS / 1000} seconds, so the transaction expired. Close the wallet window and try again.`;
   if (/reject|cancel|denied/i.test(msg)) return "You cancelled the signature.";
   return msg.slice(0, 160);
 }
