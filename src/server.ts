@@ -318,6 +318,7 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(body, (_k, v) => (typeof v === "bigint" ? v.toString() : v)));
   } catch (e) {
     const err = asHttpError(e);
+    if (err.status >= 500) console.error(`${new Date().toISOString()} ${req.method} ${url.pathname} ${err.status}: ${String((e as Error)?.message ?? e).slice(0, 300)}`);
     res.writeHead(err.status, { "content-type": "application/json" }).end(JSON.stringify({ error: err.message, ...err.extra }));
   }
 }).listen(PORT, () => console.log(`solvol server on http://localhost:${PORT}`));
