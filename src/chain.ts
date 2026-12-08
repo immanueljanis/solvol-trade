@@ -5,6 +5,9 @@ import { assertDevnet } from "../vendor/percolator/cluster.js";
 
 export const RPC_URL = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 const KEY_DIR = path.resolve(process.env.KEY_DIR ?? "keys");
+/** A blockhash stays valid for about 60 s; pushes reuse one for 20 s to save an RPC call each. */
+const BLOCKHASH_REUSE_MS = 20_000;
+let recent = { hash: "", at: 0 };
 
 /** Opens a connection at confirmed commitment and refuses every cluster but devnet (genesis hash check). */
 export async function devnet(): Promise<Connection> {
@@ -27,4 +30,15 @@ export function key(name: string): Keypair {
 export function send(conn: Connection, payer: Keypair, ixs: TransactionInstruction[], signers: Keypair[] = [], units = 800_000): Promise<string> {
   const tx = new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units }), ...ixs);
   return sendAndConfirmTransaction(conn, tx, [payer, ...signers], { commitment: "confirmed" });
+}
+
+/**
+ * Sends the instructions and returns the signature without waiting for confirmation. For repeated pushes whose next
+ * round reads the chain state again, so a lost transaction is retried by the next round at no extra RPC cost.
+ */
+export async function push(conn: Connection, payer: Keypair, ixs: TransactionInstruction[], units = 200_000): Promise<string> {
+  if (Date.now() - recent.at > BLOCKHASH_REUSE_MS) recent = { hash: (await conn.getLatestBlockhash("confirmed")).blockhash, at: Date.now() };
+  const tx = new Transaction({ feePayer: payer.publicKey, recentBlockhash: recent.hash }).add(ComputeBudgetProgram.setComputeUnitLimit({ units }), ...ixs);
+  tx.sign(payer);
+  return conn.sendRawTransaction(tx.serialize(), { preflightCommitment: "confirmed" });
 }
